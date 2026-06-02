@@ -1,0 +1,14 @@
+<?php
+
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+
+Artisan::command('inspire', function () {
+    $this->comment(Inspiring::quote());
+})->purpose('Display an inspiring quote');
+
+// ─── Tâches planifiées ───────────────────────────────────────────────────────
+Schedule::command('jobs:expire')->daily()->at('01:00');
+Schedule::command('matching:compute')->daily()->at('02:00');
+Schedule::command('elasticsearch:reindex --type=candidates')->weekly()->sundays()->at('03:00');
