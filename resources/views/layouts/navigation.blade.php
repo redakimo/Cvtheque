@@ -125,6 +125,9 @@
                                     Administration
                                 </a>
                             @endif
+                            <a href="{{ route('account.api-tokens.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
+                                {{ __('api_tokens.nav') }}
+                            </a>
 
                             <div class="border-t border-gray-100 dark:border-gray-700 my-1"></div>
                             <form method="POST" action="{{ route('logout') }}">

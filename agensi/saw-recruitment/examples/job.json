@@ -1,0 +1,11 @@
+{
+  "title": "Full Stack Developer",
+  "required_skills": ["PHP", "Laravel", "React", "PostgreSQL"],
+  "optional_skills": ["Docker", "Kubernetes"],
+  "experience_years_min": 3,
+  "experience_years_max": 5,
+  "city": "Casablanca",
+  "country": "Maroc",
+  "remote": false,
+  "salary": {"min": 12000, "max": 18000, "currency": "MAD", "period": "monthly"}
+}

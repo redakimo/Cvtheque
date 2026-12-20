@@ -147,6 +147,31 @@ class SkillCatalog
         return self::$known = $cache;
     }
 
+    /**
+     * Catalogue exporté pour la skill Agensi (references/skills-taxonomy.*) :
+     * écritures reconnues (clé => nom canonique), implications directes entre
+     * noms canoniques et noms ambigus.
+     *
+     * @return array{aliases: array<string, string>, implies: array<string, list<string>>, ambiguous: list<string>}
+     */
+    public static function taxonomy(): array
+    {
+        $aliases = self::aliases();
+        ksort($aliases);
+
+        $implies = [];
+        foreach (config('skills.implies', []) as $skill => $targets) {
+            $implies[self::canonicalName($skill)] = array_map(fn ($t) => self::canonicalName($t), $targets);
+        }
+        ksort($implies);
+
+        return [
+            'aliases' => $aliases,
+            'implies' => $implies,
+            'ambiguous' => array_values(config('skills.ambiguous', [])),
+        ];
+    }
+
     /** Pour les tests : relire la configuration. */
     public static function flush(): void
     {

@@ -10,6 +10,17 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 // ─── API v1 ───────────────────────────────────────────────────────────────────
 Route::prefix('v1')->name('api.v1.')->group(function () {
 
+    // Skill « Saw Recruitment » (Agensi) : jeton personnel avec la capacité skill:use
+    Route::prefix('skill')->name('skill.')
+        ->middleware(['auth:sanctum', 'abilities:skill:use', 'throttle:skill-api'])
+        ->controller(\App\Http\Controllers\Api\V1\SkillApiController::class)
+        ->group(function () {
+            Route::get('/jobs', 'jobs')->name('jobs');
+            Route::get('/jobs/{id}', 'job')->whereNumber('id')->name('job');
+            Route::post('/match', 'match')->name('match');
+            Route::post('/skills/normalize', 'normalizeSkills')->name('skills.normalize');
+        });
+
     // Jobs public
     Route::get('/jobs', [\App\Http\Controllers\Api\V1\JobOfferController::class, 'index'])->name('jobs.index');
     Route::get('/jobs/{jobOffer:slug}', [\App\Http\Controllers\Api\V1\JobOfferController::class, 'show'])->name('jobs.show');

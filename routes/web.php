@@ -157,6 +157,14 @@ Route::middleware(['auth', 'verified', 'role:recruiter'])->prefix('recruteur')->
     });
 });
 
+// ─── Compte : jetons d'API (skill Saw Recruitment) ───────────────────────────
+Route::middleware(['auth', 'verified'])->prefix('compte/jetons-api')->name('account.api-tokens.')
+    ->controller(\App\Http\Controllers\Account\ApiTokenController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:10,60')->name('store');
+        Route::delete('/{token}', 'destroy')->whereNumber('token')->name('destroy');
+    });
+
 // ─── Administration ───────────────────────────────────────────────────────────
 Route::middleware(['auth', 'verified', 'role:admin|super_admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/tableau-de-bord', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
