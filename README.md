@@ -229,6 +229,40 @@ Les réponses sont produites en file d'attente : le worker doit tourner, et êtr
 - Garde-fous : 20 questions par heure et par utilisateur, 30 questions par conversation, 8 appels d'outils par question, une question à la fois par conversation. Refus du modèle, réponse tronquée et erreurs d'API donnent un message lisible et un bouton « Relancer ». En cas de refus des filtres de sécurité, le serveur relance sur un modèle de repli (`fallbacks: "default"`).
 - Les tests remplacent le client par un faux (`AssistantClient`) : aucun appel réel.
 
+### Skill Agensi « Saw Recruitment »
+
+Produit complémentaire à vendre sur [Agensi](https://agensi.io) : une skill pour agents IA (Claude Code, Codex, Cursor…) qui analyse un CV, le compare à une offre avec la méthode de matching de la plateforme, rédige un rapport explicable et propose des améliorations du CV. Les sources sont dans `agensi/saw-recruitment/` :
+
+| Fichier | Rôle |
+|---|---|
+| `SKILL.md` | Instructions de l'agent et déclencheurs (frontmatter `name`, `description`) |
+| `references/scoring-method.md` | Méthode de score (poids, formules, format JSON) |
+| `references/skills-taxonomy.md`, `scripts/skills_taxonomy.json` | Alias et implications de compétences, **générés** depuis `config/skills.php` |
+| `references/report-template.md` | Structure du rapport |
+| `references/api.md` | API facultative de la plateforme |
+| `scripts/match_profile.py` | Score hors ligne (Python 3, bibliothèque standard) |
+| `scripts/saw_api.py` | Client de l'API, utilisé seulement si `SAW_API_URL` et `SAW_API_TOKEN` sont définis |
+
+Préparer le zip à déposer sur Agensi (dossier racine `saw-recruitment/`, fichiers texte uniquement) :
+
+```bash
+docker compose exec app php artisan agensi:build-skill            # → storage/app/agensi/saw-recruitment.zip
+docker compose exec app php artisan agensi:build-skill --check    # taxonomie à jour ?
+```
+
+Relancez la commande après toute modification de `config/skills.php`. Un test vérifie que la taxonomie est à jour, que les poids documentés sont ceux de `MatchingService`, et que le script Python donne les mêmes notes que la plateforme. Si la méthode de matching change, mettez à jour `scoring-method.md` et `match_profile.py`.
+
+**Points de conformité avec Agensi** : la skill fonctionne hors ligne par défaut. Le seul appel réseau, vers l'API Saw, est documenté et n'a lieu que si l'acheteur fournit l'URL et son jeton. Aucun secret n'est écrit dans les fichiers, aucun paquet n'est à installer, et les scripts lisent seulement les fichiers indiqués. Les consignes de la skill reprennent celles de la plateforme : pas de rejet automatique, pas d'inférence sensible, pas de copie de l'identité ni des coordonnées.
+
+**API de la skill** (`/api/v1/skill`, jeton Sanctum avec la capacité `skill:use`, 60 requêtes par minute) :
+- `GET /jobs`, `GET /jobs/{id}` : offres publiées uniquement ;
+- `POST /match` : compatibilité d'un profil avec une offre publiée ou décrite. Seuls des champs professionnels sont acceptés, le calcul se fait en mémoire et rien n'est enregistré (ni candidat, ni compétence) ;
+- `POST /skills/normalize` : normalisation de noms de compétences, ou repérage dans le texte d'une offre.
+
+Chaque utilisateur crée ses jetons dans **Jetons API** (`/compte/jetons-api`, 5 au plus). Un jeton n'est affiché qu'à sa création, expire après un an et ne donne accès à aucune donnée personnelle de la plateforme.
+
+Reste à faire côté commercial : compte créateur Agensi, moyen de paiement (Stripe Connect n'est pas proposé au Maroc ; le paiement se fait alors en USDC via Zoneless), prix, et dépôt du zip (scan automatique puis revue en 24 à 48 h). L'URL publique de l'API sera à indiquer aux acheteurs, sans lien externe dans la fiche Agensi (interdit par ses conditions).
+
 ## Limites connues
 
 - Sans IA, l'analyse par mots-clés ne connaît qu'une liste fixe de technologies et n'extrait ni les expériences ni les niveaux de langue (le candidat les complète à la validation).
@@ -239,6 +273,7 @@ Les réponses sont produites en file d'attente : le worker doit tourner, et êtr
 - Seul le modèle de CV « modern » existe ; « classic » et « professional » retombent sur lui.
 - Pas de traduction anglaise ni arabe de l'interface (`lang/fr` uniquement).
 - Les compétences d'une offre externe sont repérées par mots-clés dans un texte court (extrait Jooble) ou en anglais (Remotive) : la comparaison est indicative.
+- La skill Agensi n'a pas encore été soumise : le résultat du scan Agensi n'est pas connu. Les explications de l'API sont en français uniquement ; celles du script hors ligne sont en anglais.
 - L'assistant IA n'a été testé qu'avec un client factice, sans appel réel à l'API. Les réponses s'affichent d'un bloc, sans streaming.
 - Le flux public de Remotive est limité et décalé de 24 h. Le point d'accès Jooble pour une clé marocaine n'a pas été testé faute de clé : il est réglable (`JOOBLE_API_URL`).
 
@@ -249,4 +284,4 @@ Les réponses sont produites en file d'attente : le worker doit tourner, et êtr
 3. Normalisation des compétences et matching explicable ✓
 4. Recherche d'offres externes (sources autorisées) ✓
 5. Assistant IA pour candidats et recruteurs ✓
-6. Skill Agensi
+6. Skill Agensi « Saw Recruitment » ✓

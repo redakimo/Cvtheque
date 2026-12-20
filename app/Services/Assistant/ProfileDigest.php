@@ -6,6 +6,7 @@ use App\Models\Candidate;
 use App\Models\JobOffer;
 use App\Services\AiCvExtractor;
 use App\Services\MatchingService;
+use App\Support\MatchingReport;
 use Illuminate\Support\Str;
 
 /**
@@ -111,24 +112,7 @@ class ProfileDigest
     /** Rapport de compatibilité lisible (critères, raisons, compétences). */
     public function matching(Candidate $candidate, JobOffer $offer): array
     {
-        $result = $this->matching->computeScore($candidate, $offer);
-
-        $criteria = [];
-        foreach ($result['details']['criteria'] as $key => $criterion) {
-            $criteria[$key] = array_filter([
-                'label' => __("matching.criteria.{$key}"),
-                'score' => $criterion['score'],
-                'weight' => $criterion['weight'],
-                'explanation' => __($criterion['reason']['key'], $criterion['reason']['params'] ?? []),
-                'matched_skills' => $criterion['matched'] ?? null,
-                'implied_skills' => isset($criterion['implied'])
-                    ? array_map(fn ($i) => "{$i['skill']} (déduite de {$i['via']}, compte pour moitié)", $criterion['implied']) : null,
-                'missing_required_skills' => $criterion['missing_required'] ?? null,
-                'missing_optional_skills' => $criterion['missing_optional'] ?? null,
-            ], fn ($v) => $v !== null);
-        }
-
-        return ['score' => $result['score'], 'criteria' => $criteria];
+        return MatchingReport::readable($this->matching->computeScore($candidate, $offer));
     }
 
     private function text(Candidate $candidate, ?string $value, int $limit): ?string

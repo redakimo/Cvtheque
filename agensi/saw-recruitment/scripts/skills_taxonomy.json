@@ -1,0 +1,168 @@
+{
+    "generated_by": "Saw Cvthèque (php artisan agensi:build-skill)",
+    "aliases": {
+        "agile": "Scrum",
+        "amazonwebservices": "AWS",
+        "androidkotlin": "Android (Kotlin)",
+        "angular": "Angular",
+        "angularjs": "Angular",
+        "apprentissageautomatique": "Machine Learning",
+        "aspnet": ".NET",
+        "aws": "AWS",
+        "azure": "Azure",
+        "bootstrap": "Bootstrap",
+        "c#": "C#",
+        "c++": "C++",
+        "cicd": "CI/CD",
+        "cpp": "C++",
+        "csharp": "C#",
+        "css": "HTML/CSS",
+        "css3": "HTML/CSS",
+        "deeplearning": "Deep Learning",
+        "django": "Django",
+        "dl": "Deep Learning",
+        "docker": "Docker",
+        "dotnet": ".NET",
+        "ecmascript": "JavaScript",
+        "elastic": "Elasticsearch",
+        "elasticsearch": "Elasticsearch",
+        "flask": "Flask",
+        "gcp": "GCP",
+        "gestiondeprojet": "Gestion de projet",
+        "go": "Go",
+        "golang": "Go",
+        "googlecloud": "GCP",
+        "googlecloudplatform": "GCP",
+        "html": "HTML/CSS",
+        "html5": "HTML/CSS",
+        "htmlcss": "HTML/CSS",
+        "integrationcontinue": "CI/CD",
+        "iosswift": "iOS (Swift)",
+        "java": "Java",
+        "javascript": "JavaScript",
+        "js": "JavaScript",
+        "k8s": "Kubernetes",
+        "kotlin": "Android (Kotlin)",
+        "kubernetes": "Kubernetes",
+        "laravel": "Laravel",
+        "machinelearning": "Machine Learning",
+        "methodeagile": "Scrum",
+        "methodesagiles": "Scrum",
+        "microsoftazure": "Azure",
+        "ml": "Machine Learning",
+        "mongo": "MongoDB",
+        "mongodb": "MongoDB",
+        "mysql": "MySQL",
+        "net": ".NET",
+        "nextjs": "Next.js",
+        "node": "Node.js",
+        "nodejs": "Node.js",
+        "oracle": "Oracle",
+        "php": "PHP",
+        "postgres": "PostgreSQL",
+        "postgresql": "PostgreSQL",
+        "powerbi": "Power BI",
+        "projectmanagement": "Gestion de projet",
+        "psql": "PostgreSQL",
+        "python": "Python",
+        "pytorch": "PyTorch",
+        "rails": "Ruby on Rails",
+        "react": "React",
+        "reactjs": "React",
+        "reactnative": "React Native",
+        "ruby": "Ruby",
+        "rubyonrails": "Ruby on Rails",
+        "scrum": "Scrum",
+        "spring": "Spring Boot",
+        "springboot": "Spring Boot",
+        "sql": "SQL",
+        "swift": "iOS (Swift)",
+        "symfony": "Symfony",
+        "tailwind": "TailwindCSS",
+        "tailwindcss": "TailwindCSS",
+        "tensorflow": "TensorFlow",
+        "ts": "TypeScript",
+        "typescript": "TypeScript",
+        "vue": "Vue.js",
+        "vuejs": "Vue.js"
+    },
+    "implies": {
+        "Angular": [
+            "TypeScript",
+            "JavaScript"
+        ],
+        "Bootstrap": [
+            "HTML/CSS"
+        ],
+        "Deep Learning": [
+            "Machine Learning"
+        ],
+        "Django": [
+            "Python"
+        ],
+        "Flask": [
+            "Python"
+        ],
+        "Kubernetes": [
+            "Docker"
+        ],
+        "Laravel": [
+            "PHP"
+        ],
+        "MySQL": [
+            "SQL"
+        ],
+        "Next.js": [
+            "React",
+            "JavaScript"
+        ],
+        "Node.js": [
+            "JavaScript"
+        ],
+        "Oracle": [
+            "SQL"
+        ],
+        "PostgreSQL": [
+            "SQL"
+        ],
+        "PyTorch": [
+            "Python",
+            "Deep Learning"
+        ],
+        "React": [
+            "JavaScript"
+        ],
+        "React Native": [
+            "React",
+            "JavaScript"
+        ],
+        "Ruby on Rails": [
+            "Ruby"
+        ],
+        "Spring Boot": [
+            "Java"
+        ],
+        "Symfony": [
+            "PHP"
+        ],
+        "TailwindCSS": [
+            "HTML/CSS"
+        ],
+        "TensorFlow": [
+            "Python",
+            "Deep Learning"
+        ],
+        "TypeScript": [
+            "JavaScript"
+        ],
+        "Vue.js": [
+            "JavaScript"
+        ]
+    },
+    "ambiguous": [
+        "Go",
+        "R",
+        "C",
+        ".NET"
+    ]
+}

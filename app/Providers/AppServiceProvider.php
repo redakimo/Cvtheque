@@ -56,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
         // Assistant IA : questions par utilisateur et par heure (coût des appels)
         \Illuminate\Support\Facades\RateLimiter::for('assistant', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perHour(20)->by($request->user()?->id ?: $request->ip()));
 
+        // API de la skill Agensi : 60 requêtes par minute et par compte
+        \Illuminate\Support\Facades\RateLimiter::for('skill-api', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
+
         // Policies
         Gate::policy(JobOffer::class, JobOfferPolicy::class);
         Gate::policy(Candidate::class, CandidatePolicy::class);

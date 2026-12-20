@@ -1,0 +1,12 @@
+{
+  "skills": ["Laravel", "Vue.js", "Postgres", "Docker"],
+  "experiences": [
+    {"start": "2020-09", "end": "2022-06"},
+    {"start": "2022-07", "end": null}
+  ],
+  "city": "Rabat",
+  "country": "Maroc",
+  "open_to_relocation": true,
+  "availability": "1_month",
+  "salary": {"min": 16000, "max": 20000, "currency": "MAD", "period": "monthly", "negotiable": true}
+}
