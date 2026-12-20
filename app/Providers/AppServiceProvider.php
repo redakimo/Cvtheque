@@ -38,6 +38,12 @@ class AppServiceProvider extends ServiceProvider
             $app->make(\App\Services\ExternalJobs\JoobleSource::class),
             $app->make(\App\Services\ExternalJobs\RemotiveSource::class),
         ]));
+        // Assistant IA : client remplaçable dans les tests
+        $assistantConfig = fn () => config('services.anthropic.assistant', []) + ['api_key' => config('services.anthropic.api_key')];
+        $this->app->bind(\App\Services\Assistant\AssistantClient::class, fn () => new \App\Services\Assistant\AnthropicAssistantClient($assistantConfig()));
+        $this->app->bind(\App\Services\Assistant\AssistantService::class, fn ($app) => new \App\Services\Assistant\AssistantService(
+            $app->make(\App\Services\Assistant\AssistantClient::class), $assistantConfig(),
+        ));
 
         // Repository bindings
         $this->app->bind(CandidateRepositoryInterface::class, CandidateRepository::class);
@@ -47,6 +53,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Assistant IA : questions par utilisateur et par heure (coût des appels)
+        \Illuminate\Support\Facades\RateLimiter::for('assistant', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perHour(20)->by($request->user()?->id ?: $request->ip()));
+
         // Policies
         Gate::policy(JobOffer::class, JobOfferPolicy::class);
         Gate::policy(Candidate::class, CandidatePolicy::class);

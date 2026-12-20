@@ -17,3 +17,6 @@ Schedule::command('model:prune', ['--model' => [\App\Models\CvImport::class]])->
 // Offres externes : flux importés 4 fois par jour au plus (conditions Remotive), purge après 30 jours
 Schedule::command('external-jobs:import')->everySixHours();
 Schedule::command('model:prune', ['--model' => [\App\Models\ExternalJob::class]])->daily()->at('04:00');
+
+// Conversations avec l'assistant IA : supprimées après la durée de conservation
+Schedule::command('model:prune', ['--model' => [\App\Models\AssistantConversation::class]])->daily()->at('04:15');

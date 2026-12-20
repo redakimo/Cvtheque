@@ -110,14 +110,18 @@ class MatchingService
      * Meilleurs profils visibles pour une offre. Seuls les candidats ayant au
      * moins une compétence de l'offre (ou une compétence qui l'implique) sont
      * évalués ; une offre sans compétence est comparée à tous les profils visibles.
+     * $scope restreint encore la requête (ex. consentement à l'assistant IA).
      *
      * @return Collection<int, array{candidate: Candidate, result: array}>
      */
-    public function getTopCandidatesForJob(JobOffer $job, int $limit = 20): Collection
+    public function getTopCandidatesForJob(JobOffer $job, int $limit = 20, ?\Closure $scope = null): Collection
     {
         $job->loadMissing('skills');
 
         $query = $this->visibleCandidates()->with(['user', 'skills', 'experiences']);
+        if ($scope) {
+            $scope($query);
+        }
 
         $keys = $job->skills->pluck('normalized_key')->filter()->values()->all();
         if ($keys) {

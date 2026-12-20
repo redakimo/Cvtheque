@@ -32,3 +32,16 @@
 
 /* Alpine : éléments masqués avant initialisation */
 [x-cloak] { display: none !important; }
+
+/* Réponses de l'assistant IA (Markdown) */
+.assistant-md > * + * { margin-top: 0.6em; }
+.assistant-md h1, .assistant-md h2, .assistant-md h3, .assistant-md h4 { font-weight: 600; margin-top: 1em; }
+.assistant-md h1, .assistant-md h2 { font-size: 1.05rem; }
+.assistant-md ul { list-style: disc; padding-left: 1.4em; }
+.assistant-md ol { list-style: decimal; padding-left: 1.4em; }
+.assistant-md li + li { margin-top: 0.2em; }
+.assistant-md strong { font-weight: 600; }
+.assistant-md a { color: #4f46e5; text-decoration: underline; }
+.assistant-md code { font-size: 0.85em; background: rgb(0 0 0 / 0.06); padding: 0.1em 0.3em; border-radius: 4px; }
+.assistant-md table { width: 100%; font-size: 0.85em; border-collapse: collapse; display: block; overflow-x: auto; }
+.assistant-md th, .assistant-md td { border: 1px solid rgb(0 0 0 / 0.1); padding: 0.3em 0.5em; text-align: left; }

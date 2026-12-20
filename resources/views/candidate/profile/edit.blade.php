@@ -138,6 +138,16 @@
                     <option value="anonymous" {{ old('privacy_level', $candidate->privacy_level) === 'anonymous' ? 'selected' : '' }}>Anonyme — nom masqué</option>
                 </select>
             </div>
+            <div>
+                <input type="hidden" name="ai_assistant_consent" value="0">
+                <label class="flex items-start gap-2 text-sm cursor-pointer">
+                    <input type="checkbox" name="ai_assistant_consent" value="1" {{ old('ai_assistant_consent', $candidate->ai_assistant_consent) ? 'checked' : '' }} class="mt-0.5 rounded text-indigo-600">
+                    <span>
+                        <span class="font-medium">{{ __('assistant.candidate_consent') }}</span>
+                        <span class="block text-gray-500 dark:text-gray-400 mt-0.5">{{ __('assistant.candidate_consent_help') }}</span>
+                    </span>
+                </label>
+            </div>
         </div>
 
         <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold transition-colors">
