@@ -52,6 +52,11 @@ class Candidate extends Model
         return $this->hasMany(Cv::class);
     }
 
+    public function cvImports(): HasMany
+    {
+        return $this->hasMany(CvImport::class);
+    }
+
     public function primaryCv()
     {
         return $this->hasOne(Cv::class)->where('is_primary', true);

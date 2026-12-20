@@ -12,3 +12,5 @@ Artisan::command('inspire', function () {
 Schedule::command('jobs:expire')->daily()->at('01:00');
 Schedule::command('matching:compute')->daily()->at('02:00');
 Schedule::command('elasticsearch:reindex --type=candidates')->weekly()->sundays()->at('03:00');
+// Imports de CV non confirmés : effacés après 24 h (loi 09-08, minimisation)
+Schedule::command('model:prune', ['--model' => [\App\Models\CvImport::class]])->hourly();

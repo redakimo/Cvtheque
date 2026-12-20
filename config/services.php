@@ -55,4 +55,22 @@ return [
         'redirect' => env('LINKEDIN_REDIRECT_URI'),
     ],
 
+    /*
+    | Analyse des CV par Claude (Anthropic). Désactivée par défaut : l'envoi d'un
+    | CV vers une API hors du Maroc est un transfert de données personnelles à
+    | l'étranger (loi 09-08). Ne l'activer qu'après validation juridique (CNDP) ;
+    | le candidat doit en plus y consentir à chaque import.
+    */
+    'anthropic' => [
+        'api_key' => env('ANTHROPIC_API_KEY'),
+        'cv_parser' => [
+            'enabled' => (bool) env('CV_AI_PARSER_ENABLED', false),
+            'model' => env('CV_AI_PARSER_MODEL', 'claude-opus-5-5'),
+            'effort' => env('CV_AI_PARSER_EFFORT', 'medium'),
+            'timeout' => (int) env('CV_AI_PARSER_TIMEOUT', 120),
+            // Au-delà, le texte n'est pas envoyé (un CV fait rarement plus de 30 000 caractères)
+            'max_chars' => (int) env('CV_AI_PARSER_MAX_CHARS', 60000),
+        ],
+    ],
+
 ];

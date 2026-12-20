@@ -73,10 +73,11 @@ Route::middleware(['auth', 'verified', 'role:candidate'])->prefix('candidat')->n
     Route::get('/cv', [Candidate\CvController::class, 'index'])->name('cv.index');
     Route::post('/cv/generer', [Candidate\CvController::class, 'generate'])->name('cv.generate');
     Route::get('/cv/{cv}/telecharger', [Candidate\CvController::class, 'download'])->name('cv.download');
-    Route::get('/cv/importer', fn () => view('candidate.cv.import'))->name('cv.import');
-    Route::post('/cv/importer', [Candidate\CvController::class, 'import'])->name('cv.import.store');
-    Route::get('/cv/importer/revue', [Candidate\CvController::class, 'importReview'])->name('cv.import.review');
-    Route::post('/cv/importer/confirmer', [Candidate\CvController::class, 'importConfirm'])->name('cv.import.confirm');
+    Route::get('/cv/importer', [Candidate\CvController::class, 'importForm'])->name('cv.import');
+    // Chaque analyse peut solliciter une API payante : 10 imports par heure au plus
+    Route::post('/cv/importer', [Candidate\CvController::class, 'import'])->middleware('throttle:10,60')->name('cv.import.store');
+    Route::get('/cv/importer/{cvImport}', [Candidate\CvController::class, 'importReview'])->name('cv.import.review');
+    Route::post('/cv/importer/{cvImport}/confirmer', [Candidate\CvController::class, 'importConfirm'])->name('cv.import.confirm');
 
     // Candidatures
     Route::get('/candidatures', [\App\Http\Controllers\Candidate\ApplicationController::class, 'index'])->name('applications.index');
