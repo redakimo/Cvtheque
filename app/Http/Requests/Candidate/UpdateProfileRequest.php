@@ -34,6 +34,7 @@ class UpdateProfileRequest extends FormRequest
             'open_to_relocation' => ['boolean'],
             'remote_work' => ['boolean'],
             'privacy_level' => ['nullable', 'in:public,restricted,hidden,anonymous'],
+            'ai_assistant_consent' => ['sometimes', 'boolean'],
         ];
     }
 }

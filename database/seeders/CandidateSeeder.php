@@ -66,6 +66,8 @@ class CandidateSeeder extends Seeder
                 'salary_max' => $data['salary_max'],
                 'salary_currency' => 'MAD',
                 'privacy_level' => 'public',
+                // Comptes de démonstration (fictifs) : analysables par l'assistant recrutement
+                'ai_assistant_consent' => true,
                 'profile_completion' => 75,
             ]);
 

@@ -71,6 +71,20 @@ return [
             // Au-delà, le texte n'est pas envoyé (un CV fait rarement plus de 30 000 caractères)
             'max_chars' => (int) env('CV_AI_PARSER_MAX_CHARS', 60000),
         ],
+        // Assistant conversationnel (conseiller carrière / assistant recrutement)
+        'assistant' => [
+            'enabled' => (bool) env('ASSISTANT_AI_ENABLED', false),
+            'model' => env('ASSISTANT_AI_MODEL', 'claude-opus-5-5'),
+            'effort' => env('ASSISTANT_AI_EFFORT', 'medium'),
+            'max_tokens' => (int) env('ASSISTANT_AI_MAX_TOKENS', 16000),
+            'timeout' => (int) env('ASSISTANT_AI_TIMEOUT', 180),
+            // Appels d'outils par question, au-delà le tour s'arrête
+            'max_tool_rounds' => (int) env('ASSISTANT_AI_MAX_TOOL_ROUNDS', 8),
+            // Questions par conversation (l'historique est renvoyé à chaque appel)
+            'max_questions' => (int) env('ASSISTANT_AI_MAX_QUESTIONS', 30),
+            // Conversations supprimées après ce délai sans nouveau message
+            'retention_days' => (int) env('ASSISTANT_AI_RETENTION_DAYS', 30),
+        ],
     ],
 
 ];

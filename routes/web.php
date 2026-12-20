@@ -99,6 +99,17 @@ Route::middleware(['auth', 'verified', 'role:candidate'])->prefix('candidat')->n
     // Offres externes (recherche limitée : chaque requête peut consommer un quota d'API)
     Route::get('/offres-externes', [\App\Http\Controllers\Candidate\ExternalJobController::class, 'index'])->middleware('throttle:30,1')->name('external-jobs.index');
 
+    // Assistant IA
+    Route::prefix('assistant')->name('assistant.')->controller(\App\Http\Controllers\AssistantController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->defaults('audience', 'candidate');
+        Route::post('/', 'store')->middleware('throttle:assistant')->name('store')->defaults('audience', 'candidate');
+        Route::get('/{conversation}', 'show')->name('show')->defaults('audience', 'candidate');
+        Route::get('/{conversation}/etat', 'status')->middleware('throttle:120,1')->name('status')->defaults('audience', 'candidate');
+        Route::post('/{conversation}/messages', 'message')->middleware('throttle:assistant')->name('message')->defaults('audience', 'candidate');
+        Route::post('/{conversation}/relancer', 'retry')->middleware('throttle:assistant')->name('retry')->defaults('audience', 'candidate');
+        Route::delete('/{conversation}', 'destroy')->name('destroy')->defaults('audience', 'candidate');
+    });
+
     // Offres sauvegardées
     Route::post('/offres/{jobOffer}/sauvegarder', [\App\Http\Controllers\Candidate\SavedJobController::class, 'toggle'])->name('jobs.save');
     Route::get('/offres-sauvegardees', [\App\Http\Controllers\Candidate\SavedJobController::class, 'index'])->name('jobs.saved');
@@ -133,6 +144,17 @@ Route::middleware(['auth', 'verified', 'role:recruiter'])->prefix('recruteur')->
     Route::get('/candidats', [\App\Http\Controllers\Recruiter\CandidateSearchController::class, 'index'])->name('candidates.index');
     Route::get('/candidats/{candidate}', [\App\Http\Controllers\Recruiter\CandidateSearchController::class, 'show'])->name('candidates.show');
     Route::post('/candidats/{candidate}/sauvegarder', [\App\Http\Controllers\Recruiter\CandidateSearchController::class, 'save'])->name('candidates.save');
+
+    // Assistant IA
+    Route::prefix('assistant')->name('assistant.')->controller(\App\Http\Controllers\AssistantController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->defaults('audience', 'recruiter');
+        Route::post('/', 'store')->middleware('throttle:assistant')->name('store')->defaults('audience', 'recruiter');
+        Route::get('/{conversation}', 'show')->name('show')->defaults('audience', 'recruiter');
+        Route::get('/{conversation}/etat', 'status')->middleware('throttle:120,1')->name('status')->defaults('audience', 'recruiter');
+        Route::post('/{conversation}/messages', 'message')->middleware('throttle:assistant')->name('message')->defaults('audience', 'recruiter');
+        Route::post('/{conversation}/relancer', 'retry')->middleware('throttle:assistant')->name('retry')->defaults('audience', 'recruiter');
+        Route::delete('/{conversation}', 'destroy')->name('destroy')->defaults('audience', 'recruiter');
+    });
 });
 
 // ─── Administration ───────────────────────────────────────────────────────────

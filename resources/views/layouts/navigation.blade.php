@@ -104,6 +104,9 @@
                                 <a href="{{ route('candidate.external-jobs.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
                                     {{ __('external_jobs.title') }}
                                 </a>
+                                <a href="{{ route('candidate.assistant.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
+                                    {{ __('assistant.nav.candidate') }}
+                                </a>
                             @elseif(auth()->user()->isRecruiter())
                                 <a href="{{ route('recruiter.dashboard') }}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
                                     Tableau de bord
@@ -113,6 +116,9 @@
                                 </a>
                                 <a href="{{ route('recruiter.applications.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
                                     Candidatures
+                                </a>
+                                <a href="{{ route('recruiter.assistant.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
+                                    {{ __('assistant.nav.recruiter') }}
                                 </a>
                             @elseif(auth()->user()->isAdmin())
                                 <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">

@@ -193,6 +193,42 @@ Données personnelles et sécurité :
 - Les liens sortants sont limités à http(s), avec `rel="noopener noreferrer nofollow"`. La page n'est pas indexée (`noindex`) et les offres externes n'ont pas de données `JobPosting`.
 - La recherche est limitée à 30 requêtes par minute et par utilisateur.
 
+### Assistant IA
+
+Deux assistants conversationnels, en lecture seule :
+- **Conseiller carrière** (`/candidat/assistant`) : bilan du profil, offres de la plateforme les plus compatibles avec explication critère par critère, compétences ou formations à développer, recherche d'offres externes.
+- **Assistant recrutement** (`/recruteur/assistant`) : relecture d'une offre, point sur les candidatures reçues, profils compatibles, questions d'entretien. Il aide à préparer la présélection mais ne décide pas : ses consignes lui interdisent de recommander l'élimination d'un candidat ou de fixer un seuil de score.
+
+L'assistant appelle des outils qui lisent la base avec les droits de l'utilisateur connecté (`app/Services/Assistant/CandidateTools.php`, `RecruiterTools.php`). Il ne peut rien modifier : il renvoie vers la page de l'application où faire l'action.
+
+#### Activation
+
+Désactivé par défaut, pour la même raison que l'analyse des CV (transfert hors du Maroc, à valider avec la CNDP). Il utilise la même clé :
+
+```dotenv
+ASSISTANT_AI_ENABLED=true
+ANTHROPIC_API_KEY=sk-ant-...
+ASSISTANT_AI_MODEL=claude-opus-5-5
+ASSISTANT_AI_EFFORT=medium            # low | medium | high
+ASSISTANT_AI_RETENTION_DAYS=30
+```
+
+Les réponses sont produites en file d'attente : le worker doit tourner, et être redémarré après un changement de configuration (`docker compose restart worker`). La page interroge l'état de la conversation toutes les 3 secondes.
+
+#### Données personnelles (loi 09-08)
+
+- **Consentement** : l'utilisateur accepte le transfert à l'ouverture de chaque conversation. Côté recruteur, un candidat n'est transmis à l'IA que s'il l'a autorisé dans son profil (case « Autoriser l'assistant IA des recruteurs à analyser mon profil professionnel », désactivée par défaut, date d'accord conservée). Les autres candidatures sont seulement comptées, et l'assistant invite le recruteur à les examiner dans l'application.
+- **Minimisation** : jamais de nom, email, téléphone, photo, date de naissance, adresse, nationalité ni liens. Les candidats sont désignés par une référence (`C-42`). Les textes libres (résumé, descriptions) passent par le même masque que l'import de CV, et le nom du candidat y est remplacé par `[NOM]`.
+- **Conservation** : une conversation est supprimée 30 jours après son dernier message (`model:prune`, chaque nuit) ; l'utilisateur peut la supprimer à tout moment.
+- **Accès** : une conversation n'est visible que de son auteur, dans son espace (404 sinon). Un recruteur n'accède qu'à ses propres offres et aux profils visibles (`public`, `restreint`) ou ayant postulé chez lui.
+
+#### Choix techniques
+
+- API Messages avec une boucle d'outils dans l'application, plutôt que Claude Managed Agents : les outils lisent notre base, et l'historique reste chez nous (Managed Agents conserve les sessions chez Anthropic).
+- L'historique envoyé à l'API (`assistant_conversations.api_messages`) est conservé tel quel, blocs de réflexion compris, et n'est jamais réécrit : un tour en échec est abandonné et peut être relancé. Les consignes et la liste d'outils ne changent jamais ; la date passe dans le message de l'utilisateur. Le préfixe commun est mis en cache.
+- Garde-fous : 20 questions par heure et par utilisateur, 30 questions par conversation, 8 appels d'outils par question, une question à la fois par conversation. Refus du modèle, réponse tronquée et erreurs d'API donnent un message lisible et un bouton « Relancer ». En cas de refus des filtres de sécurité, le serveur relance sur un modèle de repli (`fallbacks: "default"`).
+- Les tests remplacent le client par un faux (`AssistantClient`) : aucun appel réel.
+
 ## Limites connues
 
 - Sans IA, l'analyse par mots-clés ne connaît qu'une liste fixe de technologies et n'extrait ni les expériences ni les niveaux de langue (le candidat les complète à la validation).
@@ -203,6 +239,7 @@ Données personnelles et sécurité :
 - Seul le modèle de CV « modern » existe ; « classic » et « professional » retombent sur lui.
 - Pas de traduction anglaise ni arabe de l'interface (`lang/fr` uniquement).
 - Les compétences d'une offre externe sont repérées par mots-clés dans un texte court (extrait Jooble) ou en anglais (Remotive) : la comparaison est indicative.
+- L'assistant IA n'a été testé qu'avec un client factice, sans appel réel à l'API. Les réponses s'affichent d'un bloc, sans streaming.
 - Le flux public de Remotive est limité et décalé de 24 h. Le point d'accès Jooble pour une clé marocaine n'a pas été testé faute de clé : il est réglable (`JOOBLE_API_URL`).
 
 ## Feuille de route
@@ -211,4 +248,5 @@ Données personnelles et sécurité :
 2. Analyse des CV par IA, avec validation par le candidat ✓
 3. Normalisation des compétences et matching explicable ✓
 4. Recherche d'offres externes (sources autorisées) ✓
-5. Assistant IA pour candidats et recruteurs
+5. Assistant IA pour candidats et recruteurs ✓
+6. Skill Agensi

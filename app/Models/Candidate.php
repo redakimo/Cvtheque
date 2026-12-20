@@ -20,6 +20,7 @@ class Candidate extends Model
         'availability', 'available_from', 'contract_type',
         'salary_min', 'salary_max', 'salary_currency', 'salary_period', 'salary_negotiable',
         'open_to_relocation', 'remote_work', 'privacy_level',
+        'ai_assistant_consent', 'ai_assistant_consent_at',
         'profile_completed', 'profile_completion', 'cv_views', 'profile_views',
         'last_active_at', 'desired_locations', 'meta',
     ];
@@ -34,11 +35,23 @@ class Candidate extends Model
             'salary_negotiable' => 'boolean',
             'open_to_relocation' => 'boolean',
             'remote_work' => 'boolean',
+            'ai_assistant_consent' => 'boolean',
+            'ai_assistant_consent_at' => 'datetime',
             'profile_completed' => 'boolean',
             'last_active_at' => 'datetime',
             'desired_locations' => 'array',
             'meta' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Date de l'accord (ou du retrait) pour l'assistant IA des recruteurs
+        static::saving(function (self $candidate) {
+            if ($candidate->isDirty('ai_assistant_consent')) {
+                $candidate->ai_assistant_consent_at = $candidate->ai_assistant_consent ? now() : null;
+            }
+        });
     }
 
     // ─── Relations ───────────────────────────────────────────────────────────
