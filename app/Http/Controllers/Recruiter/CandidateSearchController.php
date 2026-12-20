@@ -23,7 +23,7 @@ class CandidateSearchController extends Controller
     public function show(Candidate $candidate): View
     {
         $this->authorize('view', $candidate);
-        $candidate->load(['user', 'skills', 'experiences', 'educations', 'languages', 'certifications', 'cvs']);
+        $candidate->load(['user', 'skills', 'experiences', 'educations', 'languages', 'certifications', 'projects', 'cvs']);
         $candidate->increment('profile_views');
         return view('recruiter.candidates.show', compact('candidate'));
     }

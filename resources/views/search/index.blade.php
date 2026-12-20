@@ -37,6 +37,11 @@
         </div>
     </form>
 
+    @if($unavailable)
+        <div class="mb-4 p-3 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 rounded-lg text-sm">
+            La recherche est momentanément indisponible. Réessayez dans quelques instants.
+        </div>
+    @endif
     <p class="text-sm text-gray-500 mb-4"><strong>{{ number_format($total) }}</strong> résultat{{ $total > 1 ? 's' : '' }}</p>
 
     <div class="space-y-4">

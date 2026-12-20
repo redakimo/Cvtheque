@@ -7,9 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Certification extends Model
 {
+    /** formation (cours, formation continue) ou certification (examen, accréditation) */
+    public const KINDS = ['training', 'certification'];
+
     protected $fillable = [
-        'candidate_id', 'name', 'issuer', 'issued_at',
-        'expires_at', 'credential_id', 'credential_url',
+        'candidate_id', 'kind', 'name', 'issuer', 'issued_at',
+        'expires_at', 'duration_hours', 'credential_id', 'credential_url', 'description',
     ];
 
     protected function casts(): array

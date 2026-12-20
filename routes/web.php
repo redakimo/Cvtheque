@@ -69,6 +69,17 @@ Route::middleware(['auth', 'verified', 'role:candidate'])->prefix('candidat')->n
     Route::put('/profil', [Candidate\ProfileController::class, 'update'])->name('profile.update');
     Route::post('/profil/photo', [Candidate\ProfileController::class, 'uploadPhoto'])->name('profile.photo');
 
+    // Parcours : expériences, stages, diplômes, formations, projets, langues
+    $sections = 'experiences|stages|diplomes|formations|projets|langues';
+    Route::post('/profil/{section}', [Candidate\ProfileItemController::class, 'store'])->where('section', $sections)->name('profile.items.store');
+    Route::put('/profil/{section}/{id}', [Candidate\ProfileItemController::class, 'update'])->where('section', $sections)->whereNumber('id')->name('profile.items.update');
+    Route::delete('/profil/{section}/{id}', [Candidate\ProfileItemController::class, 'destroy'])->where('section', $sections)->whereNumber('id')->name('profile.items.destroy');
+
+    // Compétences
+    Route::post('/profil/competences', [Candidate\ProfileSkillController::class, 'store'])->name('profile.skills.store');
+    Route::put('/profil/competences/{skill}', [Candidate\ProfileSkillController::class, 'update'])->name('profile.skills.update');
+    Route::delete('/profil/competences/{skill}', [Candidate\ProfileSkillController::class, 'destroy'])->name('profile.skills.destroy');
+
     // CV
     Route::get('/cv', [Candidate\CvController::class, 'index'])->name('cv.index');
     Route::post('/cv/generer', [Candidate\CvController::class, 'generate'])->name('cv.generate');
@@ -84,6 +95,9 @@ Route::middleware(['auth', 'verified', 'role:candidate'])->prefix('candidat')->n
     Route::get('/candidatures/{application}', [\App\Http\Controllers\Candidate\ApplicationController::class, 'show'])->name('applications.show');
     Route::post('/offres/{jobOffer}/postuler', [\App\Http\Controllers\Candidate\ApplicationController::class, 'apply'])->name('applications.apply');
     Route::delete('/candidatures/{application}', [\App\Http\Controllers\Candidate\ApplicationController::class, 'withdraw'])->name('applications.withdraw');
+
+    // Offres externes (recherche limitée : chaque requête peut consommer un quota d'API)
+    Route::get('/offres-externes', [\App\Http\Controllers\Candidate\ExternalJobController::class, 'index'])->middleware('throttle:30,1')->name('external-jobs.index');
 
     // Offres sauvegardées
     Route::post('/offres/{jobOffer}/sauvegarder', [\App\Http\Controllers\Candidate\SavedJobController::class, 'toggle'])->name('jobs.save');

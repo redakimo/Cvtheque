@@ -2,6 +2,12 @@
 
 @section('title', $jobOffer->title . ' - ' . $jobOffer->company->name)
 
+@if($jobOffer->isPublished())
+    @push('head')
+        <script type="application/ld+json">{!! json_encode($jobOffer->structuredData(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+    @endpush
+@endif
+
 @section('content')
 <div class="max-w-5xl mx-auto px-4 py-8">
 

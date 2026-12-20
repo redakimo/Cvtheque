@@ -43,32 +43,11 @@
                 @endif
             </div>
 
-            <!-- Expériences -->
-            @if($candidate->experiences->count())
-            <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">
-                <h3 class="font-semibold mb-3">Expériences professionnelles</h3>
-                @foreach($candidate->experiences as $exp)
-                <div class="mb-4 pl-3 border-l-2 border-indigo-200 dark:border-indigo-800">
-                    <div class="font-medium">{{ $exp->position }}</div>
-                    <div class="text-indigo-600 text-sm">{{ $exp->company_name }}</div>
-                    <div class="text-xs text-gray-400">{{ $exp->start_date->format('m/Y') }} — {{ $exp->current ? 'Présent' : $exp->end_date?->format('m/Y') }}</div>
-                    @if($exp->description)<p class="text-sm text-gray-600 dark:text-gray-400 mt-1">{{ $exp->description }}</p>@endif
-                </div>
-                @endforeach
-            </div>
-            @endif
+            @include('candidate.profile.parcours-show')
 
-            <!-- Formations -->
-            @if($candidate->educations->count())
-            <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">
-                <h3 class="font-semibold mb-3">Formations</h3>
-                @foreach($candidate->educations as $edu)
-                <div class="mb-3">
-                    <div class="font-medium text-sm">{{ $edu->school }}</div>
-                    @if($edu->degree)<div class="text-indigo-600 text-sm">{{ $edu->degree }} – {{ $edu->field_of_study }}</div>@endif
-                    <div class="text-xs text-gray-400">{{ $edu->start_year }} – {{ $edu->current ? 'Présent' : $edu->end_year }}</div>
-                </div>
-                @endforeach
+            @if($candidate->experiences->isEmpty() && $candidate->educations->isEmpty())
+            <div class="p-5 rounded-xl border border-dashed border-gray-300 dark:border-gray-600 text-sm text-gray-500">
+                Votre parcours est vide. <a href="{{ route('candidate.profile.edit') }}#experiences" class="text-indigo-600 hover:underline">Ajoutez vos expériences, stages et diplômes</a>.
             </div>
             @endif
         </div>
@@ -83,6 +62,7 @@
                     @foreach($candidate->skills as $skill)
                     <span class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 rounded-full text-xs">
                         {{ $skill->name }}
+                        <span class="opacity-60">· {{ __('profile.skill_levels')[$skill->pivot->level] ?? '' }}</span>
                     </span>
                     @endforeach
                 </div>
@@ -98,7 +78,7 @@
                 @foreach($candidate->languages as $lang)
                 <div class="flex justify-between text-sm mb-1">
                     <span>{{ $lang->name }}</span>
-                    <span class="text-gray-500">{{ strtoupper($lang->level) }}</span>
+                    <span class="text-gray-500">{{ __('profile.language_levels')[$lang->level] ?? strtoupper($lang->level) }}</span>
                 </div>
                 @endforeach
             </div>

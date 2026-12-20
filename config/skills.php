@@ -86,4 +86,11 @@ return [
         'Kubernetes' => ['Docker'],
     ],
 
+
+    /*
+     * Noms ambigus dans le texte d'une annonce (« go », « r », « net » sont
+     * des mots courants) : retenus seulement s'ils portent leur ponctuation
+     * (« .NET »). « Golang » reste reconnu par son alias.
+     */
+    'ambiguous' => ['Go', 'R', 'C', '.NET'],
 ];

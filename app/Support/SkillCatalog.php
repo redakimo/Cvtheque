@@ -19,6 +19,9 @@ class SkillCatalog
     /** @var array<string, list<string>>|null clé => clés impliquées (directement) */
     private static ?array $implies = null;
 
+    /** @var array<string, string>|null clés reconnues dans un texte (voir findIn) */
+    private static ?array $known = null;
+
     /** Minuscules, sans accents, sans espaces ni ponctuation (sauf # et +). */
     public static function key(string $name): string
     {
@@ -88,10 +91,66 @@ class SkillCatalog
         return array_values(array_diff($result, $keys));
     }
 
+    /**
+     * Compétences connues citées dans un texte libre (annonce d'emploi) :
+     * clés normalisées des compétences de la base et des alias de la config.
+     * Recherche par groupes de 1 à 3 mots, sans tenir compte de la casse ni
+     * des accents. Les noms ambigus (« Go », « R », « .NET »…, voir
+     * skills.ambiguous) ne sont retenus que s'ils portent leur ponctuation.
+     *
+     * @return list<string>
+     */
+    public static function findIn(string $text): array
+    {
+        $known = self::knownKeys();
+        $ambiguous = array_flip(array_map(fn ($n) => self::key($n), config('skills.ambiguous', [])));
+
+        $text = Str::lower(Str::ascii(html_entity_decode(strip_tags(str_replace('<', ' <', $text)))));
+        $words = preg_split('/[^a-z0-9#+.]+/', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        // Point final retiré, point initial gardé (« .net » ≠ « net »)
+        $words = array_values(array_filter(array_map(fn ($w) => rtrim($w, '.'), $words), 'strlen'));
+
+        $found = [];
+        $count = count($words);
+        for ($i = 0; $i < $count; $i++) {
+            $gram = '';
+            for ($n = 0; $n < 3 && $i + $n < $count; $n++) {
+                $gram .= self::key($words[$i + $n]);
+                // Nom ambigu : retenu seulement s'il est écrit avec sa ponctuation (« .NET »)
+                $plainWord = $n === 0 && $words[$i] === $gram;
+                if (isset($known[$gram]) && ! (isset($ambiguous[$gram]) && ($plainWord || $n > 0))) {
+                    $found[$known[$gram]] = true;
+                }
+            }
+        }
+
+        return array_keys($found);
+    }
+
+    /** @return array<string, string> clé lue => clé canonique */
+    private static function knownKeys(): array
+    {
+        if (self::$known !== null) {
+            return self::$known;
+        }
+
+        $cache = [];
+        foreach (Skill::query()->pluck('normalized_key') as $key) {
+            if ($key) {
+                $cache[$key] = $key;
+            }
+        }
+        foreach (self::aliases() as $aliasKey => $canonical) {
+            $cache[$aliasKey] = self::key($canonical);
+        }
+
+        return self::$known = $cache;
+    }
+
     /** Pour les tests : relire la configuration. */
     public static function flush(): void
     {
-        self::$aliases = self::$implies = null;
+        self::$aliases = self::$implies = self::$known = null;
     }
 
     private static function aliases(): array

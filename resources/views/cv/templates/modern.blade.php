@@ -103,7 +103,7 @@
             <!-- Certifications -->
             @if($certifications->count())
             <div class="section">
-                <div class="section-title">Certifications</div>
+                <div class="section-title">Formations et certifications</div>
                 @foreach($certifications as $cert)
                     <div class="cert-item">
                         <div class="cert-name">{{ $cert->name }}</div>

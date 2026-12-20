@@ -33,6 +33,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(CVParserService::class);
         $this->app->bind(\App\Services\AiCvExtractor::class, fn () => \App\Services\AiCvExtractor::fromConfig());
         $this->app->singleton(CandidateService::class);
+        // Sources d'offres externes, dans l'ordre d'affichage
+        $this->app->bind(\App\Services\ExternalJobs\ExternalJobService::class, fn ($app) => new \App\Services\ExternalJobs\ExternalJobService([
+            $app->make(\App\Services\ExternalJobs\JoobleSource::class),
+            $app->make(\App\Services\ExternalJobs\RemotiveSource::class),
+        ]));
 
         // Repository bindings
         $this->app->bind(CandidateRepositoryInterface::class, CandidateRepository::class);

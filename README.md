@@ -75,6 +75,7 @@ Les tests tournent **toujours** sur SQLite en mémoire. Dans Docker, les variabl
 | Commande | Rôle |
 |---|---|
 | `php artisan matching:compute [--job_id=]` | Recalcule et enregistre les scores de matching des profils visibles (planifiée chaque nuit à 2 h) |
+| `php artisan external-jobs:import [source]` | Importe les offres externes en flux (Remotive), toutes les 6 heures |
 | `php artisan jobs:expire` | Expire les offres dépassées (chaque nuit à 1 h) |
 | `php artisan elasticsearch:create-indices` | Crée les index |
 | `php artisan elasticsearch:reindex --type=candidates` | Réindexe (chaque dimanche à 3 h) |
@@ -102,7 +103,9 @@ app/
   Support/PrivateFile.php            liens signés vers les fichiers privés
   Support/SkillCatalog.php           noms canoniques et équivalences de compétences
   View/Components/MatchingReport.php rapport de compatibilité (<x-matching-report>)
+  Services/ExternalJobs/             sources d'offres externes (Remotive, Jooble) et recherche
 config/skills.php                    alias et implications entre compétences
+config/external_jobs.php             sources d'offres externes et leurs conditions
 lang/fr/                             textes de l'interface, emails et validation
 routes/web.php                       routes en français (/offres, /candidat/...)
 ```
@@ -162,6 +165,34 @@ Garde-fous :
 - Afficher un score n'écrit rien en base. Seules la commande `matching:compute` et la candidature enregistrent un résultat.
 - Les profils évalués sont présélectionnés en SQL : ceux qui ont au moins une compétence de l'offre, ou une compétence qui l'implique.
 
+### Offres externes
+
+Le candidat consulte, dans **Offres externes** (`/candidat/offres-externes`), des offres publiées sur d'autres sites. Il voit pour chacune les compétences repérées dans l'annonce, comparées à son profil. La candidature se fait sur le site d'origine, par un lien sortant.
+
+Seules des sources qui ouvrent une API aux sites tiers sont branchées, en respectant leurs conditions :
+
+| Source | Contenu | Mode | Conditions respectées |
+|---|---|---|---|
+| [Remotive](https://github.com/remotive-com/remote-jobs-api) | Offres en télétravail (catégorie `software-dev` par défaut) | Import toutes les 6 h, sans clé | 4 appels par jour au plus ; lien vers l'annonce et mention « via Remotive » ; pas de transmission à d'autres sites |
+| [Jooble](https://ma.jooble.org/api/about) | Offres au Maroc et ailleurs | Recherche à la demande, clé gratuite | 100 requêtes par jour et par clé : cache de 6 h par recherche et plafond local (`JOOBLE_DAILY_LIMIT`) |
+
+```dotenv
+EXTERNAL_JOBS_REMOTIVE_ENABLED=true
+JOOBLE_API_KEY=...            # vide = Jooble désactivé
+```
+
+D'autres sources citées dans le document de cadrage n'ont pas été branchées :
+- **Indeed** : l'API de recherche pour les sites éditeurs n'est plus ouverte. Les API restantes servent aux employeurs à publier leurs offres.
+- **Google Jobs** : pas d'API de recherche pour des tiers. En sens inverse, les offres publiées sur CVthèque portent les données structurées `JobPosting` sur leur page publique, ce qui permet à Google de les afficher dans ses résultats d'emploi. Le salaire n'y figure que si le recruteur l'affiche.
+- **Careerjet** couvre le Maroc, mais son API exige l'adresse IP et le navigateur de chaque utilisateur. C'est une donnée personnelle de plus à transmettre : à décider avec la conformité 09-08.
+- **Agensi.io** est une place de marché de skills pour agents IA, pas une source d'offres : elle concerne la phase 7.
+
+Données personnelles et sécurité :
+- Aucune donnée du candidat n'est transmise : seulement les mots-clés et le lieu saisis. La page s'ouvre sans appel externe, et seule une recherche explicite interroge Jooble.
+- Seul un extrait de 400 caractères de chaque annonce est conservé, en texte brut. Les offres sont supprimées 30 jours après leur dernier import (`EXTERNAL_JOBS_RETENTION_DAYS`).
+- Les liens sortants sont limités à http(s), avec `rel="noopener noreferrer nofollow"`. La page n'est pas indexée (`noindex`) et les offres externes n'ont pas de données `JobPosting`.
+- La recherche est limitée à 30 requêtes par minute et par utilisateur.
+
 ## Limites connues
 
 - Sans IA, l'analyse par mots-clés ne connaît qu'une liste fixe de technologies et n'extrait ni les expériences ni les niveaux de langue (le candidat les complète à la validation).
@@ -171,11 +202,13 @@ Garde-fous :
 - Les scores des candidatures envoyées avant cette version restent à l'ancien format : le rapport affiche les notes sans les raisons.
 - Seul le modèle de CV « modern » existe ; « classic » et « professional » retombent sur lui.
 - Pas de traduction anglaise ni arabe de l'interface (`lang/fr` uniquement).
+- Les compétences d'une offre externe sont repérées par mots-clés dans un texte court (extrait Jooble) ou en anglais (Remotive) : la comparaison est indicative.
+- Le flux public de Remotive est limité et décalé de 24 h. Le point d'accès Jooble pour une clé marocaine n'a pas été testé faute de clé : il est réglable (`JOOBLE_API_URL`).
 
 ## Feuille de route
 
 1. Stabilisation du socle ✓
 2. Analyse des CV par IA, avec validation par le candidat ✓
 3. Normalisation des compétences et matching explicable ✓
-4. Recherche d'offres externes (sources autorisées)
+4. Recherche d'offres externes (sources autorisées) ✓
 5. Assistant IA pour candidats et recruteurs
