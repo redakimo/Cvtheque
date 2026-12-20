@@ -2,135 +2,228 @@
 
 namespace App\Services;
 
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
+/**
+ * Extraction du texte d'un CV (PDF, DOCX) et analyse par mots-clés.
+ *
+ * L'analyse par mots-clés est le mode de secours de l'analyse par IA
+ * (AiCvExtractor) : les deux renvoient le même format, décrit dans
+ * CvExtraction::empty().
+ */
 class CVParserService
 {
-    public function parse(UploadedFile $file): array
-    {
-        $mime = $file->getMimeType();
-        $content = match(true) {
-            in_array($mime, ['application/pdf', 'application/x-pdf']) => $this->parsePdf($file),
-            in_array($mime, ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
-                => $this->parseDocx($file),
-            default => throw new \InvalidArgumentException("Format de fichier non supporté: {$mime}"),
-        };
+    public const SUPPORTED_MIME_TYPES = [
+        'application/pdf',
+        'application/x-pdf',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ];
 
-        return $this->extract($content);
-    }
+    private const TECH_KEYWORDS = [
+        'PHP', 'Laravel', 'Symfony', 'Python', 'Django', 'Flask', 'JavaScript', 'TypeScript',
+        'React', 'Vue.js', 'Angular', 'Node.js', 'Java', 'Spring', 'C#', '.NET', 'C++', 'Go',
+        'Rust', 'SQL', 'MySQL', 'PostgreSQL', 'MongoDB', 'Redis', 'Elasticsearch',
+        'Docker', 'Kubernetes', 'AWS', 'Azure', 'GCP', 'Linux', 'Git',
+        'HTML', 'CSS', 'Tailwind CSS', 'Bootstrap', 'Sass',
+        'REST', 'GraphQL', 'Microservices',
+        'Machine Learning', 'Deep Learning', 'TensorFlow', 'PyTorch',
+    ];
 
-    private function parsePdf(UploadedFile $file): string
+    /** Variantes reconnues (comparées sans accents ni casse) => nom canonique */
+    private const SKILL_ALIASES = [
+        'vue' => 'Vue.js', 'vuejs' => 'Vue.js', 'node' => 'Node.js', 'nodejs' => 'Node.js',
+        'postgres' => 'PostgreSQL', 'tailwind' => 'Tailwind CSS', 'tailwindcss' => 'Tailwind CSS',
+        'golang' => 'Go', 'k8s' => 'Kubernetes',
+    ];
+
+    private const LANGUAGES = [
+        'Arabe' => ['arabe', 'arabic'],
+        'Français' => ['francais', 'french'],
+        'Anglais' => ['anglais', 'english'],
+        'Espagnol' => ['espagnol', 'spanish'],
+        'Allemand' => ['allemand', 'german'],
+        'Amazigh' => ['amazigh', 'tamazight', 'berbere'],
+    ];
+
+    /**
+     * Type réel d'un fichier CV d'après son contenu, ou null s'il n'est pas pris en charge.
+     *
+     * Un DOCX est une archive ZIP : selon l'outil qui l'a produit (Google Docs,
+     * convertisseurs…), fileinfo le classe parfois en « application/zip ». On
+     * vérifie donc la présence de word/document.xml plutôt que de s'y fier.
+     */
+    public static function detectMimeType(string $path): ?string
     {
-        // Use pdftotext if available, otherwise return empty
-        $tmpPath = $file->getRealPath();
-        if (function_exists('exec')) {
-            $output = [];
-            exec("pdftotext -layout {$tmpPath} -", $output, $code);
-            if ($code === 0) {
-                return implode("\n", $output);
+        $handle = @fopen($path, 'rb');
+        $head = $handle ? (string) fread($handle, 5) : '';
+        if ($handle) {
+            fclose($handle);
+        }
+
+        if (str_starts_with($head, '%PDF-')) {
+            return 'application/pdf';
+        }
+
+        if (str_starts_with($head, "PK\x03\x04")) {
+            $zip = new \ZipArchive();
+            if ($zip->open($path) === true) {
+                $isDocx = $zip->locateName('word/document.xml') !== false;
+                $zip->close();
+                if ($isDocx) {
+                    return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+                }
             }
         }
-        return file_get_contents($tmpPath);
+
+        return null;
     }
 
-    private function parseDocx(UploadedFile $file): string
+    /**
+     * Texte brut d'un fichier CV.
+     *
+     * @throws \InvalidArgumentException format non pris en charge
+     * @throws \RuntimeException texte illisible (PDF scanné, fichier corrompu…)
+     */
+    public function extractText(string $path, string $mimeType): string
     {
-        $zip = new \ZipArchive();
-        if ($zip->open($file->getRealPath()) !== true) {
-            return '';
+        $text = match (true) {
+            in_array($mimeType, ['application/pdf', 'application/x-pdf'], true) => $this->pdfText($path),
+            $mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => $this->docxText($path),
+            default => throw new \InvalidArgumentException("Format de fichier non pris en charge : {$mimeType}"),
+        };
+
+        $text = trim(preg_replace("/[ \t]+/u", ' ', $text) ?? '');
+        if (mb_strlen($text) < 50) {
+            throw new \RuntimeException('Aucun texte exploitable dans ce fichier (PDF scanné ?).');
         }
 
-        $content = '';
-        $xml = $zip->getFromName('word/document.xml');
-        $zip->close();
-
-        if ($xml) {
-            $content = strip_tags(str_replace(['</w:p>', '</w:tr>'], ["\n", "\n"], $xml));
-        }
-
-        return $content;
+        return $text;
     }
 
-    private function extract(string $text): array
+    /** Analyse par mots-clés, au format commun (CvExtraction::empty()). */
+    public function extractWithKeywords(string $text): array
     {
-        return [
+        $result = CvExtraction::empty();
+        $result['contact'] = [
             'name' => $this->extractName($text),
             'email' => $this->extractEmail($text),
             'phone' => $this->extractPhone($text),
             'linkedin' => $this->extractLinkedIn($text),
-            'skills' => $this->extractSkills($text),
-            'educations' => $this->extractEducations($text),
-            'experiences' => $this->extractExperiences($text),
-            'languages' => $this->extractLanguages($text),
-            'raw_text' => $text,
         ];
+        $result['skills'] = array_map(fn ($name) => ['name' => $name, 'level' => null, 'evidence' => null], $this->extractSkills($text));
+        $result['languages'] = $this->extractLanguages($text);
+        $result['educations'] = $this->extractEducations($text);
+
+        return CvExtraction::normalize($result);
+    }
+
+    private function pdfText(string $path): string
+    {
+        $output = [];
+        $code = 1;
+        exec('pdftotext -layout -enc UTF-8 '.escapeshellarg($path).' - 2>/dev/null', $output, $code);
+
+        if ($code !== 0) {
+            throw new \RuntimeException('Lecture du PDF impossible (pdftotext indisponible ou fichier invalide).');
+        }
+
+        return implode("\n", $output);
+    }
+
+    private function docxText(string $path): string
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($path) !== true) {
+            throw new \RuntimeException('Document Word illisible.');
+        }
+
+        $xml = $zip->getFromName('word/document.xml');
+        $zip->close();
+
+        if (! $xml) {
+            throw new \RuntimeException('Document Word sans contenu.');
+        }
+
+        $xml = str_replace(['</w:p>', '</w:tr>', '<w:tab/>', '<w:br/>'], ["\n", "\n", "\t", "\n"], $xml);
+
+        return html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8');
     }
 
     private function extractEmail(string $text): ?string
     {
-        preg_match('/[\w._%+\-]+@[\w.\-]+\.[a-zA-Z]{2,}/', $text, $matches);
+        preg_match('/[\w.%+\-]+@[\w.\-]+\.[a-zA-Z]{2,}/u', $text, $matches);
+
         return $matches[0] ?? null;
     }
 
     private function extractPhone(string $text): ?string
     {
-        preg_match('/(?:\+212|0)([\s\-.]?\d{2}){4}/', $text, $matches);
-        return $matches[0] ?? null;
+        preg_match('/(?:\+212|0)[\s\-.]?[5-7](?:[\s\-.]?\d{2}){4}/', $text, $matches);
+
+        return isset($matches[0]) ? trim($matches[0]) : null;
     }
 
     private function extractName(string $text): ?string
     {
-        $lines = array_filter(explode("\n", trim($text)));
-        $firstLine = array_shift($lines);
-        if ($firstLine && strlen($firstLine) < 60 && preg_match('/^[A-Za-zÀ-ÿ\s\-]+$/', trim($firstLine))) {
-            return trim($firstLine);
+        foreach (explode("\n", $text) as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+
+            return mb_strlen($line) < 60 && preg_match('/^[\p{L}\s\'\-]+$/u', $line) ? $line : null;
         }
+
         return null;
     }
 
     private function extractLinkedIn(string $text): ?string
     {
-        preg_match('/linkedin\.com\/in\/([a-zA-Z0-9\-]+)/', $text, $matches);
+        preg_match('/linkedin\.com\/in\/[a-zA-Z0-9\-_%]+/i', $text, $matches);
+
         return isset($matches[0]) ? "https://{$matches[0]}" : null;
     }
 
+    /** Compétences cherchées en mots entiers : « Java » n'est plus trouvé dans « JavaScript ». */
     private function extractSkills(string $text): array
     {
-        $techKeywords = [
-            'PHP', 'Laravel', 'Python', 'Django', 'JavaScript', 'TypeScript', 'React', 'Vue',
-            'Angular', 'Node.js', 'Java', 'Spring', 'C#', '.NET', 'C++', 'Go', 'Rust',
-            'SQL', 'MySQL', 'PostgreSQL', 'MongoDB', 'Redis', 'Elasticsearch',
-            'Docker', 'Kubernetes', 'AWS', 'Azure', 'GCP', 'Linux', 'Git',
-            'HTML', 'CSS', 'TailwindCSS', 'Bootstrap', 'Sass',
-            'REST', 'GraphQL', 'API', 'Microservices',
-            'Machine Learning', 'Deep Learning', 'TensorFlow', 'PyTorch',
-        ];
-
         $found = [];
-        foreach ($techKeywords as $skill) {
-            if (stripos($text, $skill) !== false) {
+
+        foreach (self::TECH_KEYWORDS as $skill) {
+            if ($this->containsTerm($text, $skill)) {
                 $found[] = $skill;
             }
         }
 
-        return array_unique($found);
+        foreach (self::SKILL_ALIASES as $alias => $canonical) {
+            if ($this->containsTerm($text, $alias)) {
+                $found[] = $canonical;
+            }
+        }
+
+        return array_values(array_unique($found));
+    }
+
+    /** Terme entier, insensible à la casse ; « C# », « .NET » et « C++ » restent reconnus. */
+    private function containsTerm(string $text, string $term): bool
+    {
+        $pattern = '/(?<![\p{L}\p{N}_+#.])'.preg_quote($term, '/').'(?![\p{L}\p{N}_+#])/iu';
+
+        return (bool) preg_match($pattern, $text);
     }
 
     private function extractLanguages(string $text): array
     {
-        $langPatterns = [
-            'Arabe' => 'natif|native|maternelle',
-            'Français' => 'français|french|courant|bilingue',
-            'Anglais' => 'anglais|english|courant',
-            'Espagnol' => 'espagnol|spanish',
-            'Allemand' => 'allemand|german',
-        ];
-
+        $plain = Str::lower(Str::ascii($text));
         $found = [];
-        foreach ($langPatterns as $lang => $pattern) {
-            if (stripos($text, $lang) !== false) {
-                $found[] = ['name' => $lang, 'level' => 'b2'];
+
+        foreach (self::LANGUAGES as $name => $variants) {
+            foreach ($variants as $variant) {
+                if (preg_match('/\b'.preg_quote($variant, '/').'\b/', $plain)) {
+                    // Le niveau n'est pas fiable par mots-clés : le candidat le précise ensuite
+                    $found[] = ['name' => $name, 'level' => null];
+                    break;
+                }
             }
         }
 
@@ -139,29 +232,19 @@ class CVParserService
 
     private function extractEducations(string $text): array
     {
-        $educations = [];
-        $patterns = [
-            '/(\d{4})\s*[-–]\s*(\d{4}|présent|present)\s+([^\n]{10,80})/im',
-        ];
+        preg_match_all('/((?:19|20)\d{2})\s*[-–]\s*((?:19|20)\d{2}|présent|present|aujourd\'hui)\s+([^\n]{10,120})/iu', $text, $matches, PREG_SET_ORDER);
 
-        foreach ($patterns as $pattern) {
-            preg_match_all($pattern, $text, $matches, PREG_SET_ORDER);
-            foreach ($matches as $match) {
-                if (isset($match[1], $match[3])) {
-                    $educations[] = [
-                        'start_year' => (int) $match[1],
-                        'end_year' => is_numeric($match[2]) ? (int) $match[2] : null,
-                        'school' => trim($match[3]),
-                    ];
-                }
-            }
+        $educations = [];
+        foreach (array_slice($matches, 0, 5) as $match) {
+            $educations[] = [
+                'school' => trim($match[3]),
+                'degree' => null,
+                'field_of_study' => null,
+                'start_year' => (int) $match[1],
+                'end_year' => is_numeric($match[2]) ? (int) $match[2] : null,
+            ];
         }
 
-        return array_slice($educations, 0, 5);
-    }
-
-    private function extractExperiences(string $text): array
-    {
-        return [];
+        return $educations;
     }
 }

@@ -91,7 +91,10 @@ app/
     Api/V1/                          API Sanctum
     Auth/                            inscription, connexion, OAuth, 2FA
   Services/
-    CVParserService.php              extraction des données d'un CV (PDF via pdftotext, DOCX)
+    CVParserService.php              texte d'un CV (PDF via pdftotext, DOCX) et analyse par mots-clés
+    AiCvExtractor.php                analyse d'un CV par Claude (désactivée par défaut)
+    CvExtraction.php                 format commun et validation des données extraites
+  Jobs/ParseCvImport.php             analyse d'un CV en file d'attente
     MatchingService.php              score candidat / offre
     ElasticsearchService.php         indexation et recherche
     CVGeneratorService.php           génération des CV en PDF (dompdf)
@@ -107,7 +110,30 @@ Le bucket MinIO n'est jamais public. Les liens vers une photo, un CV ou une piè
 
 ### Import de CV
 
-Le candidat téléverse un PDF ou un DOCX. Le texte est extrait, puis le candidat **choisit** ce qu'il garde (compétences, langues, formations) avant tout enregistrement. Les compétences s'ajoutent au profil, sans remplacer celles qui existent déjà.
+1. Le candidat téléverse un PDF ou un DOCX. Le type est vérifié d'après le contenu du fichier, pas son extension. Le fichier est stocké en privé et une ligne `cv_imports` est créée.
+2. Le job `ParseCvImport` (file Redis) extrait le texte avec `pdftotext` ou depuis le DOCX, puis le structure :
+   - **par IA** (`AiCvExtractor`, Claude) si l'option est activée **et** si le candidat a coché le consentement ;
+   - **sinon par mots-clés** (`CVParserService`). C'est aussi le mode de secours si l'appel à l'IA échoue.
+3. Le fichier source est supprimé dès la fin de l'analyse.
+4. Le candidat coche ce qu'il garde et complète si besoin les niveaux de langue et les dates d'expérience. Les compétences s'ajoutent au profil, sans remplacer celles qui existent déjà.
+5. L'import est supprimé à la confirmation. Les imports non confirmés sont purgés au bout de 24 h (`model:prune`, chaque heure).
+
+Les deux analyseurs produisent le même format, validé par `CvExtraction::normalize()` : la réponse du modèle est traitée comme une donnée non fiable.
+
+#### Analyse par IA : activation
+
+Elle est **désactivée par défaut**. Envoyer un CV à Anthropic (États-Unis) est un transfert de données personnelles hors du Maroc : avant de l'activer en production, faites valider le dispositif par un juriste et vérifiez les formalités auprès de la CNDP (loi 09-08), y compris le texte de consentement de `candidate/cv/import.blade.php`.
+
+```dotenv
+CV_AI_PARSER_ENABLED=true
+ANTHROPIC_API_KEY=sk-ant-...          # clé créée dans la Console Anthropic
+CV_AI_PARSER_MODEL=claude-opus-5-5
+CV_AI_PARSER_EFFORT=medium            # low | medium | high
+```
+
+Redémarrez ensuite le worker (`docker compose restart worker`) : il garde la configuration en mémoire.
+
+Ce qui est envoyé : le texte du CV seulement, après masquage local de l'email, des téléphones, des liens et du nom détecté. La réponse est contrainte par un schéma JSON (sorties structurées). En cas de refus par les filtres de sécurité, le serveur relance sur un modèle de repli (`fallbacks: "default"`). Un CV de plus de 60 000 caractères n'est pas envoyé (`CV_AI_PARSER_MAX_CHARS`) : l'analyse par mots-clés prend le relais. L'envoi est limité à 10 imports par heure et par compte.
 
 ### Matching
 
@@ -115,15 +141,16 @@ Le score se compose de 5 critères pondérés : compétences 40, expérience 25,
 
 ## Limites connues
 
-- L'extraction des CV fonctionne par mots-clés : il y a des faux positifs (« Java » trouvé dans « JavaScript », « Go » dans « Google »), les expériences ne sont pas extraites et le niveau de langue n'est pas détecté.
+- Sans IA, l'analyse par mots-clés ne connaît qu'une liste fixe de technologies et n'extrait ni les expériences ni les niveaux de langue (le candidat les complète à la validation).
+- Les PDF scannés (images sans texte) ne sont pas lus : pas d'OCR.
 - Le matching ne connaît pas les équivalences entre compétences (« Postgres » / « PostgreSQL ») et recalcule tout en mémoire : il devra passer par un pré-filtrage Elasticsearch avant de grossir.
 - Seul le modèle de CV « modern » existe ; « classic » et « professional » retombent sur lui.
 - Pas de traduction anglaise ni arabe de l'interface (`lang/fr` uniquement).
 
 ## Feuille de route
 
-1. Stabilisation du socle (en cours)
-2. Analyse des CV par IA, avec validation par le candidat
+1. Stabilisation du socle ✓
+2. Analyse des CV par IA, avec validation par le candidat ✓
 3. Normalisation des compétences et matching explicable
 4. Recherche d'offres externes (sources autorisées)
 5. Assistant IA pour candidats et recruteurs

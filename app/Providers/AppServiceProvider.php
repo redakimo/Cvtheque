@@ -31,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(AuthService::class);
         $this->app->singleton(CVGeneratorService::class);
         $this->app->singleton(CVParserService::class);
+        $this->app->bind(\App\Services\AiCvExtractor::class, fn () => \App\Services\AiCvExtractor::fromConfig());
         $this->app->singleton(CandidateService::class);
 
         // Repository bindings
