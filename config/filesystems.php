@@ -69,7 +69,23 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT', 'http://minio:9000'),
             'use_path_style_endpoint' => true,
-            'visibility' => 'public',
+            // Données personnelles (loi 09-08) : jamais de lecture publique.
+            // Les liens passent par App\Support\PrivateFile (URL signées).
+            'visibility' => 'private',
+            'throw' => false,
+        ],
+
+        // Même bucket, mais adresse publique de MinIO : sert uniquement à signer
+        // les URL temporaires remises au navigateur (aucune requête n'en part).
+        'minio_signer' => [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID', 'minioadmin'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY', 'minioadmin'),
+            'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+            'bucket' => env('AWS_BUCKET', 'cvtheque'),
+            'endpoint' => env('MINIO_PUBLIC_ENDPOINT', 'http://localhost:9000'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
             'throw' => false,
         ],
 

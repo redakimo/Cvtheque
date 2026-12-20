@@ -36,7 +36,14 @@ class CandidateService
         if ($candidate->photo) {
             Storage::disk('minio')->delete($candidate->photo);
         }
-        return Storage::disk('minio')->putFile("candidates/{$candidate->id}/photos", $file);
+        $path = Storage::disk('minio')->putFile("candidates/{$candidate->id}/photos", $file);
+        if ($path === false) {
+            throw new \RuntimeException("Échec de l'envoi de la photo vers le stockage.");
+        }
+
+        $candidate->update(['photo' => $path]);
+
+        return $path;
     }
 
     public function uploadDocument(Candidate $candidate, UploadedFile $file, string $name, string $type = 'other'): \App\Models\Document
@@ -76,7 +83,7 @@ class CandidateService
         return $cv;
     }
 
-    public function syncSkills(Candidate $candidate, array $skills): void
+    public function syncSkills(Candidate $candidate, array $skills, bool $detach = true): void
     {
         $syncData = [];
         foreach ($skills as $skill) {
@@ -90,7 +97,9 @@ class CandidateService
             ];
         }
 
-        $candidate->skills()->sync($syncData);
+        $detach
+            ? $candidate->skills()->sync($syncData)
+            : $candidate->skills()->syncWithoutDetaching($syncData);
         $this->elasticsearch->indexCandidate($candidate);
     }
 }

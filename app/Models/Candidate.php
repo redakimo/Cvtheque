@@ -113,7 +113,7 @@ class Candidate extends Model
     public function getPhotoUrlAttribute(): string
     {
         if ($this->photo) {
-            return \Storage::disk('minio')->url($this->photo);
+            return \App\Support\PrivateFile::url($this->photo);
         }
         return $this->user->avatar_url;
     }

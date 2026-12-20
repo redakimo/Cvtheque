@@ -38,7 +38,7 @@ class Message extends Model
     public function getAttachmentUrlAttribute(): ?string
     {
         if ($this->attachment_path) {
-            return \Storage::disk('minio')->url($this->attachment_path);
+            return \App\Support\PrivateFile::url($this->attachment_path);
         }
         return null;
     }

@@ -7,6 +7,8 @@ volumes:
   redis_data:
   elasticsearch_data:
   minio_data:
+  vendor:
+  node_modules:
 
 services:
   # ─── Application PHP ───────────────────────────────────────────
@@ -19,6 +21,8 @@ services:
     working_dir: /var/www
     volumes:
       - .:/var/www
+      - vendor:/var/www/vendor
+      - node_modules:/var/www/node_modules
       - ./docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini
     environment:
       - APP_ENV=${APP_ENV:-local}
@@ -168,6 +172,16 @@ services:
       timeout: 10s
       retries: 5
 
+  # ─── Mailpit (capture des emails en développement) ─────────────
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: cvtheque_mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    networks:
+      - cvtheque
+
   # ─── Queue Worker ───────────────────────────────────────────────
   worker:
     build:
@@ -179,6 +193,8 @@ services:
     working_dir: /var/www
     volumes:
       - .:/var/www
+      - vendor:/var/www/vendor
+      - node_modules:/var/www/node_modules
     networks:
       - cvtheque
     depends_on:
@@ -196,6 +212,8 @@ services:
     working_dir: /var/www
     volumes:
       - .:/var/www
+      - vendor:/var/www/vendor
+      - node_modules:/var/www/node_modules
     networks:
       - cvtheque
     depends_on:
@@ -213,6 +231,8 @@ services:
     working_dir: /var/www
     volumes:
       - .:/var/www
+      - vendor:/var/www/vendor
+      - node_modules:/var/www/node_modules
     networks:
       - cvtheque
     depends_on:

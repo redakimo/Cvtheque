@@ -7,6 +7,7 @@ use App\Services\CandidateService;
 use App\Services\CVParserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class CvController extends Controller
@@ -78,18 +79,51 @@ class CvController extends Controller
 
     public function importConfirm(Request $request): RedirectResponse
     {
+        $parsed = session('parsed_cv');
+        if (empty($parsed)) {
+            return redirect()->route('candidate.cv.import')
+                ->with('error', __('cv.parse_failed'));
+        }
+
+        // Le candidat choisit, par index, les éléments extraits à conserver.
+        // Les valeurs viennent de la session, pas du formulaire.
+        $data = $request->validate([
+            'skills' => 'array',
+            'skills.*' => 'integer|min:0',
+            'languages' => 'array',
+            'languages.*' => 'integer|min:0',
+            'educations' => 'array',
+            'educations.*' => 'integer|min:0',
+        ]);
+
+        $pick = fn (string $key) => array_values(array_intersect_key(
+            $parsed[$key] ?? [],
+            array_flip($data[$key] ?? [])
+        ));
+
         $candidate = auth()->user()->candidate;
-        $data = $request->validated();
 
-        if (!empty($data['skills'])) {
-            $this->candidateService->syncSkills($candidate, $data['skills']);
-        }
-
-        if (!empty($data['educations'])) {
-            foreach ($data['educations'] as $edu) {
-                $candidate->educations()->create($edu);
+        DB::transaction(function () use ($candidate, $pick) {
+            $skills = array_map(fn ($name) => ['name' => $name], $pick('skills'));
+            if ($skills) {
+                // Ajout sans supprimer les compétences déjà présentes dans le profil
+                $this->candidateService->syncSkills($candidate, $skills, detach: false);
             }
-        }
+
+            foreach ($pick('languages') as $lang) {
+                $candidate->languages()->firstOrCreate(
+                    ['name' => $lang['name']],
+                    ['level' => $lang['level'] ?? 'b2']
+                );
+            }
+
+            foreach ($pick('educations') as $edu) {
+                $candidate->educations()->firstOrCreate(
+                    ['school' => $edu['school'], 'start_year' => $edu['start_year']],
+                    ['end_year' => $edu['end_year'] ?? null]
+                );
+            }
+        });
 
         session()->forget('parsed_cv');
         return redirect()->route('candidate.profile.edit')

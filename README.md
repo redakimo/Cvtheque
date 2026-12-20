@@ -1,59 +1,129 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CVthèque
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Plateforme de recrutement : les candidats gèrent leur profil et leurs CV, les recruteurs publient des offres et suivent les candidatures, les administrateurs pilotent la plateforme et les demandes liées aux données personnelles (loi 09-08).
 
-## About Laravel
+## Stack
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| Couche | Technologie |
+|---|---|
+| Application | Laravel 12 (PHP 8.4), Blade, Tailwind CSS 4, Alpine.js, Vite |
+| Base de données | PostgreSQL 16 |
+| Cache, sessions, files | Redis 7 |
+| Recherche | Elasticsearch 8.15 |
+| Fichiers (CV, photos, pièces jointes) | MinIO (compatible S3), bucket **privé** |
+| Temps réel | Laravel Reverb (WebSocket) |
+| Emails en développement | Mailpit |
+| Rôles et permissions | spatie/laravel-permission (`candidate`, `recruiter`, `admin`, `super_admin`) |
+| API | Sanctum, préfixe `/api/v1` |
+| Tests | Pest 3 |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Installation (Docker)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Prérequis : Docker Desktop (ou Docker Engine + Compose v2).
 
-## Learning Laravel
+```bash
+cp .env.example .env
+docker compose up -d --build
+docker compose exec app php artisan key:generate
+docker compose up -d --force-recreate app worker reverb scheduler   # recharge APP_KEY
+docker compose exec app php artisan migrate --seed
+docker compose exec app php artisan elasticsearch:create-indices
+docker compose exec app php artisan minio:setup
+docker compose exec app npm run build
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Le script `install.sh` (`make install`) enchaîne ces étapes.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+`vendor/` et `node_modules/` vivent dans des volumes Docker, remplis à partir de l'image : ils n'apparaissent pas dans le dossier du projet. Pour l'autocomplétion de l'IDE, lancer un `composer install` local en plus si besoin.
 
-## Laravel Sponsors
+### Adresses
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+| Service | URL par défaut |
+|---|---|
+| Application | http://localhost:8000 |
+| Mailpit (emails capturés) | http://localhost:8025 |
+| Console MinIO | http://localhost:9001 (`minioadmin` / `minioadmin`) |
+| Kibana (optionnel) | http://localhost:5601, avec `docker compose --profile monitoring up -d` |
 
-### Premium Partners
+### Ports déjà occupés
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Les ports exposés sur la machine se règlent dans `.env` : `APP_PORT`, `REVERB_PORT`, `DB_PORT_EXPOSED`, `REDIS_PORT_EXPOSED`, `ELASTICSEARCH_PORT_EXPOSED`, `MINIO_PORT`, `MINIO_CONSOLE_PORT`, `MAILPIT_UI_PORT`. Si `MINIO_PORT` change, mettre `MINIO_PUBLIC_ENDPOINT` à la même valeur (voir « Fichiers »).
 
-## Contributing
+Les noms de conteneurs sont fixes (`cvtheque_app`, …) : deux copies du projet ne peuvent pas tourner en même temps.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Comptes de démonstration
 
-## Code of Conduct
+Créés par `php artisan db:seed`. **À ne jamais utiliser en production.**
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Rôle | Email | Mot de passe |
+|---|---|---|
+| Super admin | `superadmin@cvtheque.ma` | `SuperAdmin@12345` |
+| Admin | `admin@cvtheque.ma` | `Admin@12345` |
+| Recruteur | `recruteur1@cvtheque.ma` … `recruteur5@cvtheque.ma` | `Recruiter@12345` |
+| Candidat | `youssef@example.com` (et 4 autres) | `Candidate@12345` |
 
-## Security Vulnerabilities
+## Tests
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+docker compose exec app php artisan test
+```
 
-## License
+Les tests tournent **toujours** sur SQLite en mémoire. Dans Docker, les variables du conteneur (`DB_CONNECTION=pgsql`…) passent avant celles de `phpunit.xml` : `tests/TestCase.php` les impose donc avant le démarrage de Laravel, et interrompt la suite si la connexion n'est pas `sqlite` / `:memory:`. Sans ce garde-fou, `RefreshDatabase` viderait la base PostgreSQL de développement. Ne pas le retirer.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Commandes utiles
+
+| Commande | Rôle |
+|---|---|
+| `php artisan matching:compute [--job_id=]` | Recalcule les scores de matching (planifiée chaque nuit à 2 h) |
+| `php artisan jobs:expire` | Expire les offres dépassées (chaque nuit à 1 h) |
+| `php artisan elasticsearch:create-indices` | Crée les index |
+| `php artisan elasticsearch:reindex --type=candidates` | Réindexe (chaque dimanche à 3 h) |
+| `php artisan minio:setup` | Crée le bucket et vérifie l'écriture |
+
+Le `Makefile` regroupe les commandes courantes : `make help`.
+
+## Organisation du code
+
+```
+app/
+  Http/Controllers/
+    Candidate/  Recruiter/  Admin/   espaces par rôle (routes /candidat, /recruteur, /admin)
+    Api/V1/                          API Sanctum
+    Auth/                            inscription, connexion, OAuth, 2FA
+  Services/
+    CVParserService.php              extraction des données d'un CV (PDF via pdftotext, DOCX)
+    MatchingService.php              score candidat / offre
+    ElasticsearchService.php         indexation et recherche
+    CVGeneratorService.php           génération des CV en PDF (dompdf)
+  Policies/                          droits d'accès (offres, candidats, CV)
+  Support/PrivateFile.php            liens signés vers les fichiers privés
+lang/fr/                             textes de l'interface, emails et validation
+routes/web.php                       routes en français (/offres, /candidat/...)
+```
+
+### Fichiers et données personnelles
+
+Le bucket MinIO n'est jamais public. Les liens vers une photo, un CV ou une pièce jointe sont des URL signées qui expirent après 30 minutes (`App\Support\PrivateFile::url()`). Ils sont signés avec le disque `minio_signer`, configuré sur l'adresse publique de MinIO (`MINIO_PUBLIC_ENDPOINT`). En production, cette variable doit pointer vers l'adresse publique (HTTPS) du stockage. Le téléchargement des CV passe en plus par un contrôleur qui vérifie la policy.
+
+### Import de CV
+
+Le candidat téléverse un PDF ou un DOCX. Le texte est extrait, puis le candidat **choisit** ce qu'il garde (compétences, langues, formations) avant tout enregistrement. Les compétences s'ajoutent au profil, sans remplacer celles qui existent déjà.
+
+### Matching
+
+Le score se compose de 5 critères pondérés : compétences 40, expérience 25, localisation 15, disponibilité 10, salaire 10. Le détail de chaque critère est conservé (`matching_scores.details`) pour pouvoir expliquer le score. C'est une aide à la décision : il ne doit pas servir à écarter automatiquement un candidat.
+
+## Limites connues
+
+- L'extraction des CV fonctionne par mots-clés : il y a des faux positifs (« Java » trouvé dans « JavaScript », « Go » dans « Google »), les expériences ne sont pas extraites et le niveau de langue n'est pas détecté.
+- Le matching ne connaît pas les équivalences entre compétences (« Postgres » / « PostgreSQL ») et recalcule tout en mémoire : il devra passer par un pré-filtrage Elasticsearch avant de grossir.
+- Seul le modèle de CV « modern » existe ; « classic » et « professional » retombent sur lui.
+- Pas de traduction anglaise ni arabe de l'interface (`lang/fr` uniquement).
+
+## Feuille de route
+
+1. Stabilisation du socle (en cours)
+2. Analyse des CV par IA, avec validation par le candidat
+3. Normalisation des compétences et matching explicable
+4. Recherche d'offres externes (sources autorisées)
+5. Assistant IA pour candidats et recruteurs

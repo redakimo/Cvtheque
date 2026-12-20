@@ -27,7 +27,10 @@ class Document extends Model
 
     public function getFileUrlAttribute(): string
     {
-        return \Storage::disk($this->disk)->url($this->file_path);
+        // Les documents du bucket MinIO sont privés : lien signé temporaire
+        return $this->disk === 'minio'
+            ? \App\Support\PrivateFile::url($this->file_path)
+            : \Storage::disk($this->disk)->url($this->file_path);
     }
 
     public function getHumanFileSizeAttribute(): string

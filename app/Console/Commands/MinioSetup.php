@@ -17,8 +17,13 @@ class MinioSetup extends Command
         try {
             $bucket = config('filesystems.disks.minio.bucket', 'cvtheque');
 
-            if (!Storage::disk('minio')->exists('/')) {
+            /** @var \Aws\S3\S3Client $client */
+            $client = Storage::disk('minio')->getClient();
+
+            if (!$client->doesBucketExist($bucket)) {
                 $this->info("Création du bucket '{$bucket}'...");
+                $client->createBucket(['Bucket' => $bucket]);
+                $client->waitUntil('BucketExists', ['Bucket' => $bucket]);
             }
 
             // Test d'écriture

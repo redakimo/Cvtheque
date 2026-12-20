@@ -17,12 +17,17 @@ class CVGeneratorService
 
         $data = $this->prepareData($candidate, $lang);
         $view = "cv.templates.{$template}";
+        if (!view()->exists($view)) {
+            // Seul le modèle « modern » existe pour l'instant
+            $view = 'cv.templates.modern';
+        }
 
         $pdf = Pdf::loadView($view, $data)
             ->setPaper('A4')
             ->setOptions([
                 'defaultFont' => 'DejaVu Sans',
-                'isRemoteEnabled' => true,
+                // Pas de ressources distantes : les images sont intégrées en data URI
+                'isRemoteEnabled' => false,
                 'isHtml5ParserEnabled' => true,
             ]);
 

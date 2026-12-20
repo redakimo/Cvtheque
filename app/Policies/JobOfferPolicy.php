@@ -12,10 +12,11 @@ class JobOfferPolicy
         return true;
     }
 
-    public function view(User $user, JobOffer $jobOffer): bool
+    // ?User : les offres publiées doivent rester visibles pour les visiteurs non connectés
+    public function view(?User $user, JobOffer $jobOffer): bool
     {
-        if ($user->isAdmin()) return true;
-        if ($user->isRecruiter() && $user->recruiter?->id === $jobOffer->recruiter_id) return true;
+        if ($user?->isAdmin()) return true;
+        if ($user?->isRecruiter() && $user->recruiter?->id === $jobOffer->recruiter_id) return true;
         return $jobOffer->status === 'published';
     }
 

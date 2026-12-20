@@ -55,7 +55,7 @@ class JobOfferController extends Controller
             $job->skills()->sync($skillsSync);
         }
 
-        return redirect()->route('recruiter.jobs.show', $job)
+        return redirect()->route('recruiter.offres.show', $job)
             ->with('success', __('jobs.created'));
     }
 
@@ -97,7 +97,7 @@ class JobOfferController extends Controller
             $this->elasticsearch->indexJob($jobOffer);
         }
 
-        return redirect()->route('recruiter.jobs.show', $jobOffer)
+        return redirect()->route('recruiter.offres.show', $jobOffer)
             ->with('success', __('jobs.updated'));
     }
 
@@ -123,7 +123,7 @@ class JobOfferController extends Controller
         $this->elasticsearch->deleteJob($jobOffer->id);
         $jobOffer->delete();
 
-        return redirect()->route('recruiter.jobs.index')
+        return redirect()->route('recruiter.offres.index')
             ->with('success', __('jobs.deleted'));
     }
 }

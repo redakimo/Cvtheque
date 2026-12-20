@@ -42,6 +42,20 @@
         </div>
     @endif
 
+    @if(session('recovery_codes'))
+        <div class="max-w-3xl mx-auto mt-6 px-4">
+            <div class="bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-5">
+                <h2 class="font-semibold mb-1">Codes de secours 2FA</h2>
+                <p class="text-sm mb-3">Conservez ces codes en lieu sûr : ils ne seront plus affichés. Chaque code n'est utilisable qu'une seule fois.</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-sm">
+                    @foreach(session('recovery_codes') as $code)
+                        <span class="bg-white border border-amber-200 rounded px-2 py-1 text-center">{{ $code }}</span>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    @endif
+
     <!-- Main Content -->
     <main>
         @yield('content')

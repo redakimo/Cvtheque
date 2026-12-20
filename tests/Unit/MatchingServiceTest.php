@@ -5,6 +5,9 @@ use App\Models\Experience;
 use App\Models\JobOffer;
 use App\Models\Skill;
 use App\Services\MatchingService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->service = new MatchingService();
