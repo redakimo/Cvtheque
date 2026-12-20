@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\JobCategory;
 use App\Models\JobOffer;
 use App\Repositories\JobOfferRepository;
+use App\Services\MatchingService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -24,7 +25,7 @@ class JobController extends Controller
         return view('jobs.index', compact('jobs', 'filters', 'categories', 'cities'));
     }
 
-    public function show(JobOffer $jobOffer): View
+    public function show(JobOffer $jobOffer, MatchingService $matching): View
     {
         $this->authorize('view', $jobOffer);
 
@@ -46,6 +47,10 @@ class JobController extends Controller
             ? auth()->user()->candidate?->savedJobs()->where('job_offer_id', $jobOffer->id)->exists()
             : false;
 
-        return view('jobs.show', compact('jobOffer', 'similarJobs', 'hasApplied', 'isSaved'));
+        // Compatibilité expliquée au candidat connecté (calculée à la volée, non enregistrée)
+        $candidate = auth()->user()?->isCandidate() ? auth()->user()->candidate : null;
+        $match = $candidate ? $matching->computeScore($candidate, $jobOffer) : null;
+
+        return view('jobs.show', compact('jobOffer', 'similarJobs', 'hasApplied', 'isSaved', 'match'));
     }
 }

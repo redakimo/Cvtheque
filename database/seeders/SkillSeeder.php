@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Skill;
 use Illuminate\Database\Seeder;
 
 class SkillSeeder extends Seeder
@@ -78,7 +77,7 @@ class SkillSeeder extends Seeder
         ];
 
         foreach ($skills as $skill) {
-            Skill::firstOrCreate(['name' => $skill['name']], $skill);
+            \App\Support\SkillCatalog::resolve($skill['name'], $skill);
         }
 
         $this->command->info('✓ ' . count($skills) . ' compétences créées');

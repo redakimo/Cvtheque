@@ -11,6 +11,7 @@ use App\Models\Skill;
 use App\Repositories\JobOfferRepository;
 use App\Services\ElasticsearchService;
 use App\Services\MatchingService;
+use App\Support\SkillCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -49,7 +50,7 @@ class JobOfferController extends Controller
         if (!empty($data['skills'])) {
             $skillsSync = [];
             foreach ($data['skills'] as $skillData) {
-                $skill = Skill::firstOrCreate(['name' => $skillData['name']]);
+                $skill = SkillCatalog::resolve($skillData['name']);
                 $skillsSync[$skill->id] = ['required' => $skillData['required'] ?? true];
             }
             $job->skills()->sync($skillsSync);
@@ -87,7 +88,7 @@ class JobOfferController extends Controller
         if (isset($data['skills'])) {
             $skillsSync = [];
             foreach ($data['skills'] as $skillData) {
-                $skill = Skill::firstOrCreate(['name' => $skillData['name']]);
+                $skill = SkillCatalog::resolve($skillData['name']);
                 $skillsSync[$skill->id] = ['required' => $skillData['required'] ?? true];
             }
             $jobOffer->skills()->sync($skillsSync);

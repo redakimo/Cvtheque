@@ -10,7 +10,16 @@ class Skill extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'category'];
+    protected $fillable = ['name', 'normalized_key', 'category'];
+
+    protected static function booted(): void
+    {
+        // La clé normalisée suit toujours le nom (voir App\Support\SkillCatalog)
+        static::saving(function (Skill $skill) {
+            $skill->name = \App\Support\SkillCatalog::canonicalName($skill->name);
+            $skill->normalized_key = \App\Support\SkillCatalog::key($skill->name);
+        });
+    }
 
     public function candidates(): BelongsToMany
     {

@@ -87,10 +87,7 @@ class CandidateService
     {
         $syncData = [];
         foreach ($skills as $skill) {
-            $skillModel = \App\Models\Skill::firstOrCreate(
-                ['name' => $skill['name']],
-                ['category' => $skill['category'] ?? null]
-            );
+            $skillModel = \App\Support\SkillCatalog::resolve($skill['name'], ['category' => $skill['category'] ?? null]);
             $syncData[$skillModel->id] = [
                 'level' => $skill['level'] ?? 'intermediate',
                 'years' => $skill['years'] ?? null,

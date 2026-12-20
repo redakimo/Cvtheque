@@ -47,7 +47,7 @@
                         <div class="text-xs text-gray-500 truncate">{{ $app->jobOffer->title }}</div>
                     </div>
                     <div class="text-right flex-shrink-0">
-                        @if($app->matching_score)
+                        @if($app->matching_score !== null)
                             <div class="text-sm font-bold text-indigo-600">{{ $app->matching_score }}%</div>
                         @endif
                         <div class="text-xs text-gray-400">{{ $app->created_at->diffForHumans() }}</div>

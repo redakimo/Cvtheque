@@ -17,8 +17,8 @@
                     <div>
                         <h1 class="text-xl font-bold">{{ $application->candidate->user->full_name }}</h1>
                         <p class="text-gray-500 text-sm">{{ $application->candidate->headline }}</p>
-                        @if($application->matching_score)
-                            <p class="text-indigo-600 font-bold mt-1">Score matching: {{ $application->matching_score }}/100</p>
+                        @if($application->matching_score !== null)
+                            <p class="text-indigo-600 font-bold mt-1">{{ __('matching.score') }} : {{ $application->matching_score }}/100</p>
                         @endif
                     </div>
                 </div>
@@ -43,6 +43,8 @@
                 </div>
                 @endif
             </div>
+
+            <x-matching-report :score="$application->matching_score" :details="$application->matching_details" />
 
             <!-- Notes internes -->
             <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">

@@ -34,15 +34,17 @@
             <!-- Top matches (Matching) -->
             @if($topCandidates->count())
             <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">
-                <h2 class="font-semibold mb-3">Top profils correspondants</h2>
+                <h2 class="font-semibold">Top profils correspondants</h2>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-3">{{ __('matching.disclaimer') }}</p>
                 <div class="space-y-3">
                     @foreach($topCandidates->take(5) as $item)
-                    <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-750 rounded-lg">
-                        <div class="flex items-center gap-3">
+                    <div class="flex items-start justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-750 rounded-lg">
+                        <div class="flex items-start gap-3 min-w-0">
                             <img src="{{ $item['candidate']->user->avatar_url }}" alt="" class="w-9 h-9 rounded-full object-cover">
-                            <div>
+                            <div class="min-w-0">
                                 <div class="text-sm font-medium">{{ $item['candidate']->user->full_name }}</div>
                                 <div class="text-xs text-gray-500">{{ $item['candidate']->headline }}</div>
+                                <x-matching-report :score="$item['result']['score']" :details="$item['result']['details']" compact />
                             </div>
                         </div>
                         <div class="flex items-center gap-3">
@@ -74,7 +76,7 @@
                         <div class="text-sm font-medium">{{ $app->candidate->user->full_name }}</div>
                         <div class="text-xs text-gray-500">{{ $app->created_at->diffForHumans() }}</div>
                     </div>
-                    @if($app->matching_score)
+                    @if($app->matching_score !== null)
                         <span class="text-sm font-bold text-indigo-600">{{ $app->matching_score }}%</span>
                     @endif
                 </a>
