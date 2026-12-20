@@ -112,4 +112,63 @@ class JobOffer extends Model
     {
         return 'slug';
     }
+
+    /**
+     * Données structurées schema.org/JobPosting, lues par Google pour afficher
+     * l'offre dans ses résultats d'emploi. Réservées aux offres publiées sur
+     * CVthèque : les offres externes n'en ont jamais (conditions des sources).
+     */
+    public function structuredData(): array
+    {
+        $types = ['cdi' => 'FULL_TIME', 'cdd' => 'TEMPORARY', 'freelance' => 'CONTRACTOR', 'stage' => 'INTERN', 'alternance' => 'OTHER'];
+        $country = Str::lower(Str::ascii((string) $this->country)) === 'maroc' ? 'MA' : $this->country;
+
+        $data = [
+            '@context' => 'https://schema.org/',
+            '@type' => 'JobPosting',
+            'title' => $this->title,
+            'description' => nl2br(e($this->description)),
+            'datePosted' => ($this->published_at ?? $this->created_at)?->toDateString(),
+            'employmentType' => $types[$this->contract_type] ?? 'OTHER',
+            'hiringOrganization' => array_filter([
+                '@type' => 'Organization',
+                'name' => $this->company?->name,
+                'sameAs' => $this->company?->website,
+            ]),
+            'jobLocation' => [
+                '@type' => 'Place',
+                'address' => array_filter([
+                    '@type' => 'PostalAddress',
+                    'addressLocality' => $this->city,
+                    'addressCountry' => $country,
+                ]),
+            ],
+            'directApply' => true,
+        ];
+
+        if ($this->expires_at) {
+            $data['validThrough'] = $this->expires_at->toIso8601String();
+        }
+
+        if ($this->remote_type === 'full_remote') {
+            $data['jobLocationType'] = 'TELECOMMUTE';
+            $data['applicantLocationRequirements'] = ['@type' => 'Country', 'name' => $country];
+        }
+
+        // Rémunération : seulement si le recruteur a choisi de l'afficher
+        if ($this->salary_visible && ($this->salary_min || $this->salary_max)) {
+            $data['baseSalary'] = [
+                '@type' => 'MonetaryAmount',
+                'currency' => $this->salary_currency ?? 'MAD',
+                'value' => array_filter([
+                    '@type' => 'QuantitativeValue',
+                    'minValue' => $this->salary_min ? (float) $this->salary_min : null,
+                    'maxValue' => $this->salary_max ? (float) $this->salary_max : null,
+                    'unitText' => $this->salary_period === 'yearly' ? 'YEAR' : 'MONTH',
+                ]),
+            ];
+        }
+
+        return $data;
+    }
 }

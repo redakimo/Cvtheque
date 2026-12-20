@@ -2,7 +2,19 @@
 @section('title', 'Modifier mon profil')
 @section('content')
 <div class="max-w-3xl mx-auto px-4 py-8">
-    <h1 class="text-2xl font-bold mb-6">Modifier mon profil</h1>
+    <div class="flex items-center justify-between gap-4 mb-4">
+        <h1 class="text-2xl font-bold">Modifier mon profil</h1>
+        <a href="{{ route('candidate.profile.show') }}" class="text-sm text-indigo-600 hover:underline">Voir mon profil</a>
+    </div>
+
+    {{-- Navigation entre les sections --}}
+    <nav class="sticky top-16 z-10 -mx-4 px-4 py-2 mb-6 bg-gray-50/95 dark:bg-gray-900/95 backdrop-blur flex gap-2 overflow-x-auto text-sm">
+        @foreach(['informations', 'experiences', 'internships', 'educations', 'trainings', 'skills', 'languages', 'projects'] as $anchor)
+            <a href="#{{ $anchor }}" class="shrink-0 px-3 py-1 rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-indigo-400 hover:text-indigo-600">
+                {{ __('profile.sections.'.$anchor) }}
+            </a>
+        @endforeach
+    </nav>
 
     @if(session('success'))
         <div class="mb-4 p-3 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-xl text-sm">{{ session('success') }}</div>
@@ -14,7 +26,7 @@
         </div>
     @endif
 
-    <form action="{{ route('candidate.profile.update') }}" method="POST" class="space-y-6">
+    <form id="informations" action="{{ route('candidate.profile.update') }}" method="POST" class="space-y-6 scroll-mt-24">
         @csrf @method('PUT')
 
         <!-- Infos personnelles -->
@@ -132,5 +144,9 @@
             Enregistrer les modifications
         </button>
     </form>
+
+    <div class="mt-8 space-y-6">
+        @include('candidate.profile.parcours-edit')
+    </div>
 </div>
 @endsection

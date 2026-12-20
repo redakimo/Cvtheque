@@ -27,7 +27,10 @@ class ProfileController extends Controller
             'educations', 'experiences', 'skills', 'languages',
             'certifications', 'projects',
         ]);
-        return view('candidate.profile.edit', compact('candidate'));
+        // Suggestions pour la saisie des compétences (noms canoniques)
+        $skillSuggestions = \App\Models\Skill::orderBy('name')->limit(500)->pluck('name');
+
+        return view('candidate.profile.edit', compact('candidate', 'skillSuggestions'));
     }
 
     public function update(UpdateProfileRequest $request): RedirectResponse

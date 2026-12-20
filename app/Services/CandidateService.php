@@ -22,6 +22,16 @@ class CandidateService
         }
 
         $candidate->update($data);
+
+        return $this->refreshProfile($candidate);
+    }
+
+    /**
+     * Après toute modification du profil ou du parcours : taux de complétion
+     * recalculé et fiche réindexée pour la recherche.
+     */
+    public function refreshProfile(Candidate $candidate): Candidate
+    {
         $candidate->profile_completion = $candidate->calculateCompletionPercentage();
         $candidate->profile_completed = $candidate->profile_completion >= 80;
         $candidate->save();

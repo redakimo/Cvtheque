@@ -19,7 +19,8 @@
                class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                 Modifier le profil
             </a>
-            <a href="{{ route('candidate.cv.generate') }}"
+            {{-- La génération (POST) se lance depuis « Mes CV », où l'on choisit modèle et langue --}}
+            <a href="{{ route('candidate.cv.index') }}"
                class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors">
                 Générer mon CV
             </a>

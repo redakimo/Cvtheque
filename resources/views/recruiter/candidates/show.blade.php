@@ -28,19 +28,7 @@
                 @endif
             </div>
 
-            <!-- Expériences -->
-            @if($candidate->experiences->count())
-            <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">
-                <h2 class="font-semibold mb-3">Expériences</h2>
-                @foreach($candidate->experiences as $exp)
-                <div class="mb-3 pl-3 border-l-2 border-indigo-200 dark:border-indigo-800">
-                    <div class="font-medium text-sm">{{ $exp->position }}</div>
-                    <div class="text-indigo-600 text-sm">{{ $exp->company_name }}</div>
-                    <div class="text-xs text-gray-400">{{ $exp->start_date->format('m/Y') }} — {{ $exp->current ? 'Présent' : $exp->end_date?->format('m/Y') }}</div>
-                </div>
-                @endforeach
-            </div>
-            @endif
+            @include('candidate.profile.parcours-show')
         </div>
 
         <!-- Sidebar -->
@@ -49,7 +37,7 @@
                 <h3 class="font-semibold mb-3">Compétences</h3>
                 <div class="flex flex-wrap gap-2">
                     @foreach($candidate->skills as $skill)
-                    <span class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 rounded-full text-xs">{{ $skill->name }}</span>
+                    <span class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 rounded-full text-xs" title="{{ __('profile.skill_levels')[$skill->pivot->level] ?? '' }}">{{ $skill->name }}</span>
                     @endforeach
                 </div>
             </div>
