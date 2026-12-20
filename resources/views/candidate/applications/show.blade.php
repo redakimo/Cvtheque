@@ -12,11 +12,16 @@
             <span class="px-3 py-1 rounded-full text-sm font-medium bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400">
                 {{ \App\Models\Application::STATUSES[$application->status] ?? $application->status }}
             </span>
-            @if($application->matching_score)
-                <span class="text-sm text-gray-500">Score matching: <strong>{{ $application->matching_score }}/100</strong></span>
+            @if($application->matching_score !== null)
+                <span class="text-sm text-gray-500">{{ __('matching.score') }} : <strong>{{ $application->matching_score }}/100</strong></span>
             @endif
         </div>
     </div>
+
+    <x-matching-report class="mb-4"
+        :score="$application->matching_score"
+        :details="$application->matching_details"
+        :hide-salary="! $application->jobOffer->salary_visible" />
 
     <!-- Historique des statuts -->
     @if($application->statusHistory->count())

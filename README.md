@@ -74,7 +74,7 @@ Les tests tournent **toujours** sur SQLite en mémoire. Dans Docker, les variabl
 
 | Commande | Rôle |
 |---|---|
-| `php artisan matching:compute [--job_id=]` | Recalcule les scores de matching (planifiée chaque nuit à 2 h) |
+| `php artisan matching:compute [--job_id=]` | Recalcule et enregistre les scores de matching des profils visibles (planifiée chaque nuit à 2 h) |
 | `php artisan jobs:expire` | Expire les offres dépassées (chaque nuit à 1 h) |
 | `php artisan elasticsearch:create-indices` | Crée les index |
 | `php artisan elasticsearch:reindex --type=candidates` | Réindexe (chaque dimanche à 3 h) |
@@ -94,12 +94,15 @@ app/
     CVParserService.php              texte d'un CV (PDF via pdftotext, DOCX) et analyse par mots-clés
     AiCvExtractor.php                analyse d'un CV par Claude (désactivée par défaut)
     CvExtraction.php                 format commun et validation des données extraites
-  Jobs/ParseCvImport.php             analyse d'un CV en file d'attente
-    MatchingService.php              score candidat / offre
+    MatchingService.php              score candidat / offre explicable
     ElasticsearchService.php         indexation et recherche
     CVGeneratorService.php           génération des CV en PDF (dompdf)
+  Jobs/ParseCvImport.php             analyse d'un CV en file d'attente
   Policies/                          droits d'accès (offres, candidats, CV)
   Support/PrivateFile.php            liens signés vers les fichiers privés
+  Support/SkillCatalog.php           noms canoniques et équivalences de compétences
+  View/Components/MatchingReport.php rapport de compatibilité (<x-matching-report>)
+config/skills.php                    alias et implications entre compétences
 lang/fr/                             textes de l'interface, emails et validation
 routes/web.php                       routes en français (/offres, /candidat/...)
 ```
@@ -135,15 +138,37 @@ Redémarrez ensuite le worker (`docker compose restart worker`) : il garde la co
 
 Ce qui est envoyé : le texte du CV seulement, après masquage local de l'email, des téléphones, des liens et du nom détecté. La réponse est contrainte par un schéma JSON (sorties structurées). En cas de refus par les filtres de sécurité, le serveur relance sur un modèle de repli (`fallbacks: "default"`). Un CV de plus de 60 000 caractères n'est pas envoyé (`CV_AI_PARSER_MAX_CHARS`) : l'analyse par mots-clés prend le relais. L'envoi est limité à 10 imports par heure et par compte.
 
+### Compétences
+
+Chaque compétence a une clé normalisée (`skills.normalized_key` : minuscules, sans accents, espaces ni ponctuation sauf `#` et `+`). « Tailwind CSS », « tailwind » et « TailwindCSS » désignent donc la même ligne. Toute création passe par `SkillCatalog::resolve()`, qui applique les alias de `config/skills.php` (`postgres` → PostgreSQL, `k8s` → Kubernetes…). La migration `add_normalized_key_to_skills_table` fusionne les doublons existants et reporte leurs liens vers les candidats et les offres.
+
+`config/skills.php` déclare aussi des **implications** : Laravel implique PHP, React implique JavaScript, Kubernetes implique Docker… Elles ne modifient jamais le profil ; elles servent seulement au matching.
+
 ### Matching
 
-Le score se compose de 5 critères pondérés : compétences 40, expérience 25, localisation 15, disponibilité 10, salaire 10. Le détail de chaque critère est conservé (`matching_scores.details`) pour pouvoir expliquer le score. C'est une aide à la décision : il ne doit pas servir à écarter automatiquement un candidat.
+Le score (sur 100) combine 5 critères pondérés : compétences 40, expérience 25, localisation 15, disponibilité 10, rémunération 10. Chaque critère renvoie sa note **et la raison de cette note**, enregistrées avec la candidature (`applications.matching_details`) et dans `matching_scores.details`.
+
+- **Compétences** : obligatoires 70 %, souhaitées 30 %. Une compétence déduite (PHP pour un profil Laravel) compte pour moitié, et le rapport indique d'où elle vient. Le rapport liste les compétences obligatoires et souhaitées manquantes.
+- **Expérience** : les périodes qui se chevauchent ne sont comptées qu'une fois. En dessous du minimum demandé, la note est proportionnelle. Être au-dessus de la fourchette n'est pas pénalisé.
+- **Localisation, disponibilité, rémunération** : la raison est donnée en clair (même ville, mobilité, télétravail, écart de prétentions en %).
+- **Critère non évalué** : si l'information manque d'un côté (offre sans rémunération, profil sans prétentions, offre sans expérience minimale…), le critère est marqué « Non évalué ». Il sort du calcul et les poids des autres critères sont ramenés à 100, au lieu de recevoir une note arbitraire.
+
+Le rapport (`<x-matching-report>`) apparaît sur la fiche d'une offre côté recruteur (meilleurs profils), sur les candidatures (recruteur et candidat) et sur la page d'une offre pour le candidat connecté. Si l'offre ne publie pas sa rémunération, le détail du critère salaire est masqué au candidat.
+
+Garde-fous :
+- C'est un indicateur d'aide à la lecture, affiché comme tel. Il ne trie, ne filtre ni ne rejette aucune candidature : toutes restent visibles dans la liste du recruteur.
+- Seuls les profils `public` et `restricted` sont proposés aux recruteurs. Les profils `anonymous` et `hidden` en sont exclus, comme dans la recherche.
+- Le calcul ne lit que des données déclarées par le candidat et le recruteur ; aucun critère personnel (âge, sexe, origine, photo) n'entre en jeu.
+- Afficher un score n'écrit rien en base. Seules la commande `matching:compute` et la candidature enregistrent un résultat.
+- Les profils évalués sont présélectionnés en SQL : ceux qui ont au moins une compétence de l'offre, ou une compétence qui l'implique.
 
 ## Limites connues
 
 - Sans IA, l'analyse par mots-clés ne connaît qu'une liste fixe de technologies et n'extrait ni les expériences ni les niveaux de langue (le candidat les complète à la validation).
 - Les PDF scannés (images sans texte) ne sont pas lus : pas d'OCR.
-- Le matching ne connaît pas les équivalences entre compétences (« Postgres » / « PostgreSQL ») et recalcule tout en mémoire : il devra passer par un pré-filtrage Elasticsearch avant de grossir.
+- Les alias et implications de compétences sont une liste maintenue à la main (`config/skills.php`) ; une compétence inconnue est créée telle quelle.
+- Le matching évalue en PHP les profils présélectionnés par SQL : suffisant pour quelques milliers de profils, au-delà il faudra un pré-filtrage Elasticsearch ou un calcul en file d'attente.
+- Les scores des candidatures envoyées avant cette version restent à l'ancien format : le rapport affiche les notes sans les raisons.
 - Seul le modèle de CV « modern » existe ; « classic » et « professional » retombent sur lui.
 - Pas de traduction anglaise ni arabe de l'interface (`lang/fr` uniquement).
 
@@ -151,6 +176,6 @@ Le score se compose de 5 critères pondérés : compétences 40, expérience 25,
 
 1. Stabilisation du socle ✓
 2. Analyse des CV par IA, avec validation par le candidat ✓
-3. Normalisation des compétences et matching explicable
+3. Normalisation des compétences et matching explicable ✓
 4. Recherche d'offres externes (sources autorisées)
 5. Assistant IA pour candidats et recruteurs

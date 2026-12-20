@@ -31,7 +31,7 @@
                 <div class="text-xs text-gray-500 mt-0.5">{{ $app->jobOffer->title }}</div>
             </div>
             <div class="flex items-center gap-3 flex-shrink-0">
-                @if($app->matching_score)
+                @if($app->matching_score !== null)
                     <span class="text-sm font-bold text-indigo-600">{{ $app->matching_score }}%</span>
                 @endif
                 <span class="text-xs px-2.5 py-1 rounded-full {{ $statusColors[$app->status] ?? 'bg-gray-100 text-gray-700' }}">

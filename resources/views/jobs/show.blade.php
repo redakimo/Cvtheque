@@ -153,6 +153,10 @@
                 @endif
             </div>
 
+            @if($match)
+                <x-matching-report :score="$match['score']" :details="$match['details']" :hide-salary="! $jobOffer->salary_visible" />
+            @endif
+
             <!-- Infos clés -->
             <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 space-y-4">
                 <h3 class="font-semibold">Détails du poste</h3>

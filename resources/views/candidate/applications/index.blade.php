@@ -38,7 +38,7 @@
                     <span class="text-xs px-3 py-1 rounded-full font-medium {{ $statusColors[$app->status] ?? 'bg-gray-100 text-gray-700' }}">
                         {{ \App\Models\Application::STATUSES[$app->status] ?? $app->status }}
                     </span>
-                    @if($app->matching_score)
+                    @if($app->matching_score !== null)
                         <span class="text-xs text-indigo-600 font-medium">Score: {{ $app->matching_score }}%</span>
                     @endif
                 </div>

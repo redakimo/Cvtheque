@@ -59,7 +59,7 @@ test('skills matching scores 100 when candidate has all required skills', functi
 
     $result = $this->service->computeScore($candidate, $job);
 
-    expect($result['details']['skills']['score'])->toBe(100);
+    expect($result['details']['criteria']['skills']['score'])->toBe(100);
 });
 
 test('location score is 100 for remote jobs', function () {
@@ -72,7 +72,7 @@ test('location score is 100 for remote jobs', function () {
 
     $result = $this->service->computeScore($candidate, $job);
 
-    expect($result['details']['location']['score'])->toBe(100);
+    expect($result['details']['criteria']['location']['score'])->toBe(100);
 });
 
 test('availability score is 100 for immediate availability', function () {
@@ -85,7 +85,7 @@ test('availability score is 100 for immediate availability', function () {
 
     $result = $this->service->computeScore($candidate, $job);
 
-    expect($result['details']['availability']['score'])->toBe(100);
+    expect($result['details']['criteria']['availability']['score'])->toBe(100);
 });
 
 test('matching returns correct structure', function () {
@@ -99,8 +99,8 @@ test('matching returns correct structure', function () {
     $result = $this->service->computeScore($candidate, $job);
 
     expect($result)->toHaveKeys(['score', 'details']);
-    expect($result['details'])->toHaveKeys(['skills', 'experience', 'location', 'availability', 'salary']);
-    foreach ($result['details'] as $key => $detail) {
+    expect($result['details']['criteria'])->toHaveKeys(['skills', 'experience', 'location', 'availability', 'salary']);
+    foreach ($result['details']['criteria'] as $key => $detail) {
         expect($detail)->toHaveKeys(['score', 'weight']);
     }
 });

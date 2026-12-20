@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\JobCategory;
 use App\Models\JobOffer;
 use App\Models\Recruiter;
-use App\Models\Skill;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -134,7 +133,7 @@ class JobOfferSeeder extends Seeder
             // Skills
             $skillsSync = [];
             foreach ($offerData['skills'] as $skillName) {
-                $skill = Skill::firstOrCreate(['name' => $skillName], ['category' => 'Autre']);
+                $skill = \App\Support\SkillCatalog::resolve($skillName, ['category' => 'Autre']);
                 $skillsSync[$skill->id] = ['required' => true];
             }
             $offer->skills()->sync($skillsSync);
