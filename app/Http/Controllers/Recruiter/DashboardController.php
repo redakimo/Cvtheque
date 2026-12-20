@@ -14,15 +14,15 @@ class DashboardController extends Controller
         $stats = [
             'active_jobs' => $recruiter->jobOffers()->where('status', 'published')->count(),
             'total_applications' => $recruiter->applications()->count(),
-            'new_applications' => $recruiter->applications()->where('status', 'received')->count(),
-            'interviews_scheduled' => $recruiter->applications()->where('status', 'interview_scheduled')->count(),
+            'new_applications' => $recruiter->applications()->where('applications.status', 'received')->count(),
+            'interviews_scheduled' => $recruiter->applications()->where('applications.status', 'interview_scheduled')->count(),
             'saved_candidates' => $recruiter->savedCandidates()->count(),
         ];
 
         $recentApplications = $recruiter->applications()
             ->with(['candidate.user', 'jobOffer'])
-            ->where('status', 'received')
-            ->latest()
+            ->where('applications.status', 'received')
+            ->latest('applications.created_at')
             ->take(10)
             ->get();
 
@@ -43,7 +43,7 @@ class DashboardController extends Controller
     {
         $processed = $recruiter->applications()
             ->whereNotNull('status_changed_at')
-            ->whereIn('status', ['retained', 'rejected'])
+            ->whereIn('applications.status', ['retained', 'rejected'])
             ->get();
 
         if ($processed->isEmpty()) return null;

@@ -76,6 +76,7 @@ Route::middleware(['auth', 'verified', 'role:candidate'])->prefix('candidat')->n
     Route::get('/cv/importer', fn () => view('candidate.cv.import'))->name('cv.import');
     Route::post('/cv/importer', [Candidate\CvController::class, 'import'])->name('cv.import.store');
     Route::get('/cv/importer/revue', [Candidate\CvController::class, 'importReview'])->name('cv.import.review');
+    Route::post('/cv/importer/confirmer', [Candidate\CvController::class, 'importConfirm'])->name('cv.import.confirm');
 
     // Candidatures
     Route::get('/candidatures', [\App\Http\Controllers\Candidate\ApplicationController::class, 'index'])->name('applications.index');

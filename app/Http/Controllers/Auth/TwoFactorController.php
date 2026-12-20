@@ -56,7 +56,7 @@ class TwoFactorController extends Controller
 
         session()->forget('2fa_secret');
 
-        return redirect()->route('candidate.profile.security')
+        return redirect()->to($this->dashboardUrl($user))
             ->with('success', __('2fa.enabled'))
             ->with('recovery_codes', $recoveryCodes);
     }
@@ -106,11 +106,16 @@ class TwoFactorController extends Controller
         session()->forget('2fa_user_id');
         Auth::login($user);
 
-        return redirect()->intended(match($user->role) {
+        return redirect()->intended($this->dashboardUrl($user));
+    }
+
+    private function dashboardUrl(User $user): string
+    {
+        return match ($user->role) {
             'recruiter' => route('recruiter.dashboard'),
             'admin', 'super_admin' => route('admin.dashboard'),
             default => route('candidate.dashboard'),
-        });
+        };
     }
 
     private function generateRecoveryCodes(): array

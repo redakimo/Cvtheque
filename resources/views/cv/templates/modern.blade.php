@@ -45,8 +45,11 @@
 <body>
     <!-- En-tête -->
     <div class="header">
-        @if($candidate->photo)
-            <img src="{{ Storage::disk('minio')->url($candidate->photo) }}" class="avatar" alt="">
+        @php
+            $photo = \App\Support\PrivateFile::dataUri($candidate->photo);
+        @endphp
+        @if($photo)
+            <img src="{{ $photo }}" class="avatar" alt="">
         @endif
         <div class="header-info">
             <h1>{{ $user->full_name }}</h1>

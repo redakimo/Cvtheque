@@ -42,7 +42,10 @@ class MatchingService
             ],
         ];
 
-        $this->persistScore($candidate, $job, $result, $scores);
+        // Un score ne se conserve que pour un candidat et une offre enregistrés
+        if ($candidate->exists && $job->exists) {
+            $this->persistScore($candidate, $job, $result, $scores);
+        }
 
         return $result;
     }

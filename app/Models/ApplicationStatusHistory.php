@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ApplicationStatusHistory extends Model
 {
+    protected $table = 'application_status_history';
+
     protected $fillable = [
         'application_id', 'user_id', 'from_status', 'to_status', 'comment',
     ];

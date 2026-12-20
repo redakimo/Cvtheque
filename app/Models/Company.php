@@ -59,7 +59,7 @@ class Company extends Model
     public function getLogoUrlAttribute(): ?string
     {
         if ($this->logo) {
-            return \Storage::disk('minio')->url($this->logo);
+            return \App\Support\PrivateFile::url($this->logo);
         }
         return null;
     }

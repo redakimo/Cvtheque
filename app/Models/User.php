@@ -91,7 +91,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function getAvatarUrlAttribute(): string
     {
         if ($this->avatar) {
-            return \Storage::disk('minio')->url($this->avatar);
+            return \App\Support\PrivateFile::url($this->avatar);
         }
 
         $name = urlencode($this->full_name ?: $this->name);

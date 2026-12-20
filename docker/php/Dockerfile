@@ -12,7 +12,8 @@ RUN apk add --no-cache \
     supervisor \
     nodejs \
     npm \
-    bash
+    bash \
+    poppler-utils
 
 # Extensions PHP
 RUN install-php-extensions \

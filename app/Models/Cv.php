@@ -36,7 +36,7 @@ class Cv extends Model
     public function getFileUrlAttribute(): ?string
     {
         if ($this->file_path) {
-            return \Storage::disk('minio')->url($this->file_path);
+            return \App\Support\PrivateFile::url($this->file_path);
         }
         return null;
     }

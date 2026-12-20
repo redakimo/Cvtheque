@@ -105,7 +105,7 @@
                                 <a href="{{ route('recruiter.dashboard') }}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
                                     Tableau de bord
                                 </a>
-                                <a href="{{ route('recruiter.jobs.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
+                                <a href="{{ route('recruiter.offres.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
                                     Mes offres
                                 </a>
                                 <a href="{{ route('recruiter.applications.index') }}" class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
